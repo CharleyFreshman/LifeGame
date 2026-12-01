@@ -141,11 +141,43 @@
     if (game.done) {
       $('finalReview').hidden = false;
       const people = game.players.filter(p => p.name.startsWith('玩家'));
-      $('finalReview').innerHTML = `<h2>人生总结</h2>` +
+      // Score timeline: rank before/after each settlement year, for spotting turning points.
+      const order = map => [...game.players].sort((a,b) => (map.get(b.name)||0)-(map.get(a.name)||0));
+      const rankAt = (map, name) => order(map).findIndex(p => p.name === name) + 1;
+      const years = [...new Set(game.players.flatMap(p => p.history.map(h => h.year)))].sort((a,b) => a-b);
+      const running = new Map(game.players.map(p => [p.name, 0]));
+      const snapshots = years.map(year => {
+        const before = new Map(running);
+        for (const p of game.players) for (const h of p.history) if (h.year === year) running.set(p.name, running.get(p.name) + h.delta);
+        return {year, before, after: new Map(running)};
+      });
+      $('finalReview').innerHTML = `<h2>回望一生</h2>` +
         people.map(p => {
           const strengths = [...E.A].sort((a,b) => p.stats[b]-p.stats[a]).slice(0,3);
+          const scores = p.history;
+          const best = scores.reduce((m,h) => !m || h.delta > m.delta ? h : m, null);
+          let swing = null;
+          for (const h of scores) {
+            if (!h.year) continue;
+            const snap = snapshots.find(s => s.year === h.year);
+            if (!snap) continue;
+            const from = rankAt(snap.before, p.name), to = rankAt(snap.after, p.name);
+            if (Math.abs(to-from) >= 2 && (!swing || Math.abs(to-from) > Math.abs(swing.to-swing.from))) swing = {h, from, to};
+          }
+          const tally = new Map();
+          for (const h of p.history) { const k = `${h.pair.a}×${h.pair.b}`; tally.set(k, (tally.get(k)||0)+1); }
+          const common = [...tally].sort((a,b) => b[1]-a[1])[0];
+          const notes = [];
+          const shift = s => `名次从第${s.from}${s.to<s.from?'升到':'落到'}第${s.to}`;
+          if (best && swing && swing.h === best) notes.push(`${best.year}岁选中${best.pair.a}×${best.pair.b}，拿到个人最高 ${best.delta.toFixed(1)} 分，${shift(swing)}`);
+          else {
+            if (best) notes.push(`${best.year}岁选中${best.pair.a}×${best.pair.b}，拿到个人最高 ${best.delta.toFixed(1)} 分`);
+            if (swing) notes.push(`${swing.h.year}岁选中${swing.h.pair.a}×${swing.h.pair.b}，${shift(swing)}`);
+          }
+          if (common && common[1] >= 2) notes.push(`${common[1]}次选中${common[0]}`);
           return `<article class="life-ending"><div class="ending-head"><h3>${p.name} · 最终排名${E.finalRank(p,game.players)}/${game.players.length}</h3><strong>${E.average(p).toFixed(2)} <small>平均分</small></strong></div>
           <p>寿命 ${p.age.toFixed(0)}岁 · 平均决策得分 ${E.average(p).toFixed(2)} · 总分 ${p.score.toFixed(2)} · 决策 ${p.scored}次</p>
+          ${notes.length ? `<p>${notes.join('；')}。</p>` : ''}
           <p class="ending-tags">优势属性：${strengths.map(a=>a+' '+p.stats[a].toFixed(1)).join(' · ')}</p></article>`;
         }).join('');
       const top = Math.max(...game.players.map(p => E.average(p)));
