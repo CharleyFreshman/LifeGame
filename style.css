@@ -1,0 +1,62 @@
+:root { font-family:system-ui,'Microsoft YaHei',sans-serif; background:#f5f7fb; color:#1c2939; }
+* { box-sizing:border-box; }
+body { margin:0; }
+.wrap { max-width:1180px; margin:auto; padding:16px 14px; }
+.header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+h1 { font-size:25px; margin:0; }
+h1 small { font-size:12px; color:#66758a; }
+h2 { font-size:16px; margin:0 0 8px; }
+.muted { font-size:12px; line-height:1.45; color:#66758a; }
+.pill { padding:5px 9px; border-radius:20px; background:#e9efff; color:#2851a3; font-size:11px; }
+.card { background:white; border:1px solid #e1e7ef; border-radius:12px; padding:12px; margin-bottom:12px; min-width:0; }
+.actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:7px 0; }
+button,input,select { font:inherit; font-size:12px; border:1px solid #cbd5e1; background:white; border-radius:7px; padding:6px; color:inherit; }
+button { cursor:pointer; }
+button:disabled { opacity:.4; cursor:default; }
+.primary { background:#315fdb; color:white; border-color:#315fdb; }
+.player-grid,.bottom-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+.attributes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.attr { border:1px solid #e5e9f0; border-radius:7px; padding:6px; font-size:11px; min-width:0; }
+.attr-head { display:flex; justify-content:space-between; align-items:center; gap:3px; }
+.attr .muted { font-size:10px; }
+.attr-actions { display:flex; justify-content:space-between; gap:4px; margin-top:4px; }
+.attr-actions button { padding:2px 8px; }
+.mini-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin:10px 0; }
+.tile { background:#f1f5fa; border-radius:7px; padding:7px; font-size:11px; }
+.tile b { display:block; font-size:17px; }
+.offer { width:100%; text-align:left; display:block; margin:6px 0; padding:9px; border:1px solid #d7dfed; border-radius:8px; }
+.offer:hover { background:#eef4ff; }
+.offer b { display:block; margin-bottom:3px; }
+.offer .muted { font-size:11px; }
+.offers { min-height:42px; }
+.log { height:185px; overflow:auto; font-size:12px; line-height:1.5; }
+.log div { padding:4px 0; border-bottom:1px solid #edf0f4; }
+.scroll { overflow:auto; }
+.rules { max-height:270px; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th,td { text-align:left; padding:6px 5px; border-bottom:1px solid #edf0f4; }
+thead { background:#f5f7fb; position:sticky; top:0; }
+.bar { height:5px; background:#e8eef6; border-radius:6px; overflow:hidden; margin:4px 0; }
+.fill { height:100%; background:#4c73e3; }
+details { margin-top:8px; }
+summary { cursor:pointer; font-size:12px; padding:5px 0; }
+.inactive { opacity:.6; }
+@media (max-width:760px) {
+  .player-grid,.bottom-grid { grid-template-columns:1fr; }
+  .wrap { padding:10px; }
+  .card { padding:10px; }
+  .header { align-items:flex-start; }
+}
+/* On desktop, the solo player retains the original half-width talent panel. */
+.player-grid.single { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+[hidden] { display:none !important; }
+@media(max-width:760px) { .player-grid.single { grid-template-columns:1fr; } }
+
+/* Compact talent allocation: centered label, minus on left, plus on right. */
+.talent-attr { padding:7px 5px; text-align:center; }
+.talent-title { display:flex; align-items:baseline; justify-content:center; gap:7px; font-size:14px; white-space:nowrap; }
+.talent-title span { font-size:11px; color:#64748b; }
+.talent-controls { display:grid; grid-template-columns:30px minmax(0,1fr) 30px; align-items:center; gap:2px; margin-top:5px; }
+.talent-controls button { width:30px; height:29px; padding:0; font-size:17px; }
+.talent-growth { font-size:11px; color:#66758a; white-space:nowrap; }
+@media (max-width:390px) { .talent-title {font-size:12px;gap:3px;} .talent-controls {grid-template-columns:25px minmax(0,1fr) 25px;} .talent-controls button {width:25px;} }
