@@ -3,13 +3,14 @@
   const E = window.LifeEngine;
   const C = window.LifeConfig;
   const $ = id => document.getElementById(id);
-  const STORE_KEY = 'lifesim09'; // Keep existing v0.9 talent and sign-in saves.
+  const STORE_KEY = 'lifesim18-2026-attributes'; // Separate saved talents from earlier attribute sets.
 
   let wallet = C.initialTalent;
   let lastSignIn = '';
-  let talents = [E.blankTalent(), E.blankTalent()];
+  let talents = [E.evenTalent(C.initialTalent), E.evenTalent(C.initialTalent)];
   let game = null;
   let toastTimer = null;
+  const selections = [{main:null,secondary:null},{main:null,secondary:null}];
 
   function announce(message) {
     const toast = $('eventToast');
@@ -45,9 +46,11 @@
   function renderTalent(playerIndex) {
     const talent = talents[playerIndex];
     const total = spent(talent);
-    $(`talents${playerIndex}`).innerHTML = E.A.map(a => {
-      const percent = total ? (100 * talent[a] / total).toFixed(1) : '0.0';
-      return `<div class="attr talent-attr">
+    const sorted = E.A.slice().sort((a, b) => talent[b] - talent[a] || E.A.indexOf(a) - E.A.indexOf(b));
+    const primary = new Set(sorted.slice(0, 6));
+    $(`talents${playerIndex}`).innerHTML = sorted.map((a, pos) => {
+      const percent = total ? (100 * talent[a] / total).toFixed(0) : '0';
+      return `${pos === 0 ? '<div class="talent-group-label">主属性 · 前6项</div>' : pos === 6 ? '<div class="talent-group-label">副属性 · 后12项</div>' : ''}<div class="attr talent-attr ${primary.has(a) ? 'main-talent' : ''}">
         <div class="talent-title"><b>${a}</b><span>${talent[a]}点</span></div>
         <div class="talent-controls">
           <button aria-label="减少${a}天赋" data-player="${playerIndex}" data-attr="${a}" data-step="-1" ${talent[a] === 0 ? 'disabled' : ''}>−</button>
@@ -60,19 +63,24 @@
 
   function renderMode() {
     $('npcField').hidden = isDuel();
+    $('difficultyField').hidden = isDuel();
     $('panel1').hidden = !isDuel();
     $('players').classList.toggle('single', !isDuel());
-    $('wallet').textContent = `每位玩家可分配 ${wallet} 点天赋；玩家1已用 ${spent(talents[0])} 点` +
-      (isDuel() ? `，玩家2已用 ${spent(talents[1])} 点。` : '。');
+    $('wallet').textContent = `天赋点 ${wallet} · 玩家1剩余 ${wallet-spent(talents[0])}` +
+      (isDuel() ? ` · 玩家2剩余 ${wallet-spent(talents[1])}` : '');
     renderTalent(0);
     renderTalent(1);
   }
 
   function renderStats(index, player) {
-    $(`stats${index}`).innerHTML = E.A.map(a => `
-      <div class="attr"><div class="attr-head"><b>${a}</b><b>${player.stats[a].toFixed(1)}</b></div>
-      <div class="bar"><div class="fill" style="width:${player.stats[a]}%"></div></div>
-      <span class="muted">${player.primary.includes(a) ? '主' : '副'}</span></div>`).join('');
+    const item=a=>`<div class="attr"><div class="attr-head"><b>${a}</b><b>${player.stats[a].toFixed(1)}</b></div><div class="bar"><div class="fill" style="width:${player.stats[a]}%"></div></div></div>`;
+    const main=player.primary.map(item).join('');
+    const visible=player.secondary.slice(0,6).map(item).join('');
+    const extra=player.secondary.slice(6).map(item).join('');
+    const holder=$(`stats${index}`);
+    const expanded=holder.querySelector('.current-attributes')?.open ?? false;
+    const extraExpanded=holder.querySelector('.extra-stats')?.open ?? false;
+    holder.innerHTML = `<details class="current-attributes" ${expanded?'open':''}><summary>当前属性 <span class="fold-hint">主6项 · 副12项 · 点击展开</span></summary><div class="attribute-content"><div class="talent-group-label">主属性 · 当前前6项</div><div class="attribute-bars">${main}</div><div class="talent-group-label">副属性 · 当前第7–12项</div><div class="attribute-bars">${visible}</div><details class="extra-stats" ${extraExpanded?'open':''}><summary>展开其余6项副属性</summary><div class="extra-stat-grid">${extra}</div></details></div></details>`;
   }
 
   function renderPlayer(index) {
@@ -81,17 +89,19 @@
     if (!p) return;
     const active = !game.done && game.event && game.turn === index && p.alive;
     const event = game.event;
-    $(`status${index}`).textContent = p.alive ? `· ${p.age.toFixed(0)}岁` : '· 人生结束';
+    $(`status${index}`).textContent = p.alive ? `· ${p.age.toFixed(0)}岁` : '· 已落幕';
     $(`summary${index}`).innerHTML = [
-      ['年龄', p.age.toFixed(1)],
-      ['预计寿命', E.lifespan(p).toFixed(1)],
-      ['累计得分', p.score.toFixed(2)]
+      ['预期寿命', E.lifespan(p).toFixed(0)],
+      ['平均决策得分', E.average(p).toFixed(2)],
+      ['总分', p.score.toFixed(2)],
+      ['当前排名', `${E.finalRank(p,game.players)}/${game.players.length}`]
+
     ].map(([name,value]) => `<div class="tile">${name}<b>${value}</b></div>`).join('');
-    renderStats(index,p);
+
     panel.classList.toggle('inactive', !p.alive);
     panel.classList.toggle('is-turn', Boolean(active));
     if (game.done) {
-      $(`offers${index}`).innerHTML = '<p class="muted">人生已结束。</p>';
+      $(`offers${index}`).innerHTML = '<p class="muted">本局已结束。</p>';
       return;
     }
     if (!active) {
@@ -102,39 +112,66 @@
       return;
     }
     const previous = p.reasons[p.reasons.length - 1];
-    const previousMeaning = previous ? `<p class="decision-meaning">上一决策：${previous.reason}</p>` : '';
-    const labels = {gain:'改变属性',boost:'属性成长',score:'改变得分'};
-    $(`offers${index}`).innerHTML = `<p><b>${event.year}岁 · ${labels[event.type]}</b></p>` +
-      game.offersByPlayer[index].map((pair,i) => `<button class="offer" data-choice="${i}" data-player="${index}">
-        <b>${i+1}. ${pair.a} × ${pair.b}</b>
-        <span class="muted">组合实力 ${E.strength(p,pair).toFixed(1)} ·
-        ${event.type === 'score' ? '得分' : '属性'}协同 ${
-          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)} · ${event.type === 'score' ? '预估独立得分' : event.type === 'boost' ? '基础属性各+10' : '预估属性增量'} ${event.type === 'boost' ? '' : E.evaluate(p,pair,event.type).total.toFixed(1)}</span>
-      </button>`).join('') + previousMeaning;
+    const previousMeaning = previous && previous.year < event.year ? `<p class="decision-meaning">上一轮决策含义：${previous.reason}</p>` : '';
+    const labels = {gain:'改变属性',boost:'属性成长'};
+    const offer=game.offersByPlayer[index],sel=selections[index];
+    const section=(title,items,slot)=>`<div class="choice-label">${title}</div><div class="choice-grid">${items.map(a=>`<button class="choice-attr ${sel[slot]===a?'selected':''}" data-slot="${slot}" data-attr-choice="${a}" data-player="${index}">${a}<small>${p.stats[a].toFixed(1)}</small></button>`).join('')}</div>`;
+    $(`offers${index}`).innerHTML=`<p><b>${event.year}岁 · ${labels[event.type]}</b></p>`+previousMeaning+
+      section('主属性 · 选择1项',offer.mains,'main')+section('副属性 · 选择1项',offer.seconds,'secondary')+
+      `<div class="choice-submit"><span>${sel.main||'主属性'} × ${sel.secondary||'副属性'}</span><button class="primary" data-submit="${index}" ${sel.main&&sel.secondary?'':'disabled'}>确认选择</button></div>`;
+
   }
 
   function renderGame() {
     if (!game) return;
     E.playNPCs(game);
+    for(const i of [0,1])if(game.event && game.turn===i && !game.pending[i]){
+      const offer=game.offersByPlayer[i];
+      if(offer && (!offer.mains.includes(selections[i].main)||!offer.seconds.includes(selections[i].secondary))){selections[i]={main:null,secondary:null};}
+    }
     renderPlayer(0);
-    if (isDuel()) renderPlayer(1);
-    $('board').innerHTML = [...game.players].sort((a,b) => b.score-a.score).map(p =>
-      `<tr><td>${p.name}</td><td>${p.age.toFixed(1)}</td><td>${p.score.toFixed(2)}</td>
-      <td>${p.alive ? '存活' : '结束'}</td></tr>`).join('');
-    $('log').innerHTML = game.log.slice(-100).reverse().map(s => `<div>${s}</div>`).join('');
+    renderStats(0,game.players[0]);
+    if (isDuel()) {renderPlayer(1);renderStats(1,game.players[1]);}
+    renderDecisionPool();
+    $('board').innerHTML = [...game.players].sort((a,b) => E.lifeScore(b)-E.lifeScore(a)).map((p,i) =>
+      `<tr><td>${i+1}</td><td>${p.name}</td><td>${p.age.toFixed(0)}</td><td>${E.average(p).toFixed(2)}</td><td>${p.score.toFixed(2)}</td><td>${p.alive ? '存活' : '结束'}</td></tr>`).join('');
+    const visibleLog = game.log.filter(s => !s.includes(' NPC ') && !s.includes(' NPC') && !s.startsWith('新人生开始'));
+    $('log').innerHTML = visibleLog.slice(-30).reverse().map(s => { const parts=s.split(' · 实力'); return `<div class="result-entry"><strong>${parts[0]}</strong>${parts.length>1?`<div class="result-detail">${'实力'+parts[1]}</div>`:''}</div>`; }).join('');
+    $('devLog').textContent = game.log.slice(-120).reverse().join('\n');
     if (game.done) {
       $('finalReview').hidden = false;
-      $('finalReview').innerHTML = game.players.filter(p=>p.name.startsWith('玩家')).map(p=>{
-        const rank=[...game.players].sort((a,b)=>b.score-a.score).indexOf(p)+1;
-        const best=[...E.A].sort((a,b)=>p.stats[b]-p.stats[a]).slice(0,3);
-        const notable=[...p.history].sort((a,b)=>b.delta-a.delta).slice(0,2);
-        const choices=p.reasons.filter(x=>x.reason).slice(-4).map(x=>`${x.year}岁「${x.reason}」`).join('、');
-        return `<div class="review-player"><h3>${p.name} · 人生回顾</h3><p>你活到了${p.age.toFixed(1)}岁，累积获得${p.score.toFixed(2)}分，排名第${rank}。你的突出属性：${best.map(a=>`${a}${p.stats[a].toFixed(1)}`).join('、')}。</p><p>重大事件：${notable.map(h=>`${h.year}岁${h.pair.a}×${h.pair.b}（${h.delta.toFixed(1)}）`).join('；')||'无'}。</p><p>近期决策：${choices||'无'}。</p></div>`;
-      }).join('');
-      const top = Math.max(...game.players.map(p => p.score));
-      const winners = game.players.filter(p => Math.abs(p.score-top)<1e-9).map(p => p.name);
+      const people = game.players.filter(p => p.name.startsWith('玩家'));
+      $('finalReview').innerHTML = `<h2>人生总结</h2>` +
+        people.map(p => {
+          const strengths = [...E.A].sort((a,b) => p.stats[b]-p.stats[a]).slice(0,3);
+          return `<article class="life-ending"><div class="ending-head"><h3>${p.name} · 最终排名${E.finalRank(p,game.players)}/${game.players.length}</h3><strong>${E.average(p).toFixed(2)} <small>平均分</small></strong></div>
+          <p>寿命 ${p.age.toFixed(0)}岁 · 平均决策得分 ${E.average(p).toFixed(2)} · 总分 ${p.score.toFixed(2)} · 决策 ${p.scored}次</p>
+          <p class="ending-tags">优势属性：${strengths.map(a=>a+' '+p.stats[a].toFixed(1)).join(' · ')}</p></article>`;
+        }).join('');
+      const top = Math.max(...game.players.map(p => E.average(p)));
+      const winners = game.players.filter(p => Math.abs(E.average(p)-top)<1e-9).map(p => p.name);
       $('log').insertAdjacentHTML('afterbegin', `<div><b>结算：${winners.join('、')}获胜。</b></div>`);
     }
+  }
+
+  function renderDecisionPool(){
+    const node=$('decisionPool');if(!node||!game)return;
+    const opened=[...node.querySelectorAll('details')].map(d=>d.open);
+    const counts=E.historyCounts(game);
+    const ranking=(obj)=>E.A.map(a=>({a,n:obj[a]||0})).sort((x,y)=>y.n-x.n||E.A.indexOf(x.a)-E.A.indexOf(y.a));
+    const total=game.players.reduce((sum,p)=>sum+p.history.length,0);
+    const recent=game.players.flatMap(p=>p.history.map(h=>({name:p.name,...h}))).sort((a,b)=>b.year-a.year);
+    const bars=(arr)=>{const top=Math.max(1,...arr.map(x=>x.n));const rows=items=>items.map(x=>`<div class="pool-bar-row"><span>${arr.indexOf(x)+1}. ${x.a}</span><div class="pool-track"><div class="pool-fill" style="width:${100*x.n/top}%"></div></div><b>${x.n}</b></div>`).join('');return `<div class="pool-bars">${rows(arr.slice(0,6))}</div><details class="pool-more"><summary>展开其余</summary><div class="pool-bars">${rows(arr.slice(6))}</div></details>`;};
+    const settled=game.players.flatMap(p=>p.history.map(h=>({name:p.name,...h})));
+    const latestYear=settled.length?Math.max(...settled.map(h=>h.year)):null;
+    const latest=settled.filter(h=>h.year===latestYear).sort((a,b)=>b.delta-a.delta);
+    const leader=latest[0];
+    const yearText=latestYear===0?'出生':latestYear+'岁';
+    const leaderText=leader?`${leader.name} · ${leader.pair.a}×${leader.pair.b} · +${leader.delta.toFixed(1)}分`:'尚无已结算情报';
+    const head=node.closest('details')?.querySelector('summary b');
+    if(head)head.textContent=`决策池 · 历史统计 · 已结算 ${total} 次`;
+    node.innerHTML=`<div class="pool-leader">上轮最高分： ${yearText} ${leaderText}</div><details class="pool-history" open><summary>上一轮结果</summary><div class="pool-recent">${recent.filter(h=>h.year===latestYear).map(h=>`<div>${h.year===0?'出生':h.year+'岁'} · ${h.name}｜${h.pair.a}×${h.pair.b} +${h.delta.toFixed(1)}分</div>`).join('')||'尚无结算结果'}</div></details><div class="pool-columns"><div><h3>主属性 · 热门前六</h3>${bars(ranking(counts.main))}</div><div><h3>副属性 · 热门前六</h3>${bars(ranking(counts.secondary))}</div></div>`;
+    [...node.querySelectorAll('details')].forEach((d,i)=>{if(opened[i]!==undefined)d.open=opened[i];});
   }
 
   function startGame() {
@@ -143,13 +180,16 @@
     const seed = enteredSeed === ''
       ? (globalThis.crypto?.getRandomValues ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296))
       : (Number(enteredSeed) >>> 0);
+    $('actualSeed').textContent = `编号 ${seed}`;
+    selections[0]={main:null,secondary:null};selections[1]={main:null,secondary:null};
     game = E.createGame(isDuel() ? talents : [talents[0]], seed,
       isDuel() ? 0 : Number($('npcCount').value));
-    game.log.push('新人生开始：不同属性带来不同结果；双方选择共同决定竞争、合作或独立收益。');
+    game.npcDifficulty=$('npcDifficulty').value;
+    game.log.push('新人生开始');
     E.nextEvent(game);
     $('talentFold0').open = false;
     $('talentFold1').open = false;
-    announce('人生开始 · 天赋已收起，选择你的第一条路径');
+    announce('人生开始');
     renderGame();
   }
 
@@ -168,20 +208,24 @@
     if (actionButton) {
       const i = Number(actionButton.dataset.player);
       const t = E.blankTalent();
-      if (actionButton.dataset.action === 'even') {
-        for (let n=0;n<wallet;n++) t[E.A[n%E.A.length]]++;
-      }
+      if (actionButton.dataset.action === 'even') Object.assign(t, E.evenTalent(wallet));
+      if (actionButton.dataset.action === 'random') Object.assign(t, E.randomTalent(wallet));
       talents[i] = t;
       save(); renderMode();
       return;
     }
-    const choice = event.target.closest('button[data-choice]');
-    if (choice && game && !game.done && Number(choice.dataset.player) === game.turn) {
-      const selected = game.offersByPlayer[game.turn]?.[Number(choice.dataset.choice)];
-      const reason = E.decisionReason(game.players[game.turn], selected, game.event.type);
-      E.select(game, Number(choice.dataset.choice));
-      announce(selected ? `已选择 ${selected.a} × ${selected.b}` : '选择已提交');
-      renderGame();
+    const choice=event.target.closest('button[data-attr-choice]');
+    if(choice && game && !game.done && Number(choice.dataset.player)===game.turn){
+      const i=game.turn;selections[i][choice.dataset.slot]=choice.dataset.attrChoice;
+      renderPlayer(i);return;
+    }
+    const submit=event.target.closest('button[data-submit]');
+    if(submit && game && !game.done && Number(submit.dataset.submit)===game.turn){
+      const i=game.turn,sel=selections[i];
+      if(!sel.main||!sel.secondary)return;
+      E.select(game,sel.main,sel.secondary);
+      announce(`${game.players[i].name}选择${sel.main}×${sel.secondary}`);
+      selections[i]={main:null,secondary:null};renderGame();
     }
   });
 
@@ -201,18 +245,13 @@
       E.playNPCs(game);
       if (game.done || !game.event) break;
       const p=game.players[game.turn];
-      E.select(game,E.autoChoice(p,game.offers,game.event.type,game.players));
+      const pick=E.autoChoice(p,game.offers,game.event.type,E.historyCounts(game),game.npcDifficulty||'low');
+      E.select(game,pick.a,pick.b);
     }
     renderGame();
   });
   $('rules').innerHTML = E.pairs.map(p => `<tr><td>${p.a} × ${p.b}</td><td>${p.mechanism}</td>
     <td>${p.gain}</td><td>${p.score}</td></tr>`).join('');
-  $('export').addEventListener('click', () => {
-    const csv = '属性A,属性B,机制,属性系数,得分系数\n' +
-      E.pairs.map(p => [p.a,p.b,p.mechanism,p.gain,p.score].join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
-    const link=document.createElement('a'); link.href=url; link.download='lifesim_153_coefficients.csv';link.click();
-    setTimeout(() => URL.revokeObjectURL(url),1000);
-  });
+
   load(); renderMode();
 })();

@@ -1,57 +1,57 @@
-<!-- 自动完成＝程序按单步参考收益选择（贪心策略）；双方的竞争或合作奖励在提交后结算。双人模式请轮流提交，提交后不可修改。-->
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LifeSim v1.6</title>
+  <title>LifeGame v2.0.4</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main class="wrap">
   <header class="header">
-    <div><h1>LifeSim <small>v1.6</small></h1><p class="muted">双人同时结算 · 竞争合作 · 可追溯得分</p></div>
-    <span class="pill">本地离线</span>
+    <div><h1>LifeGame <small>v2.0.4</small></h1><p class="muted">每五年就会有一次决定，成为你想成为的人吧</p></div>
+    
   </header>
   <section class="card settings">
     <h2>游戏设置</h2>
     <div class="actions">
-      <label>模式 <select id="mode"><option value="npc">单人对抗NPC</option><option value="duel">双人本地对战</option></select></label>
-      <label id="npcField">NPC人数 <select id="npcCount"><option>1</option><option>4</option><option selected>9</option><option>16</option><option>25</option></select></label>
-      <label>随机种子 <input id="seed" type="number" placeholder="NULL" style="width:125px"></label><span id="actualSeed" class="muted" aria-live="polite"></span>
+      <label>模式 <select id="mode"><option value="npc">人机对战</option><option value="duel">双人对战</option></select></label>
+      <label id="npcField">NPC人数 <select id="npcCount"><option>1</option><option selected>4</option><option>9</option><option>16</option><option>25</option></select></label><label id="difficultyField">NPC难度 <select id="npcDifficulty"><option value="low" selected>低</option><option value="medium">中</option><option value="high">高</option></select></label>
+      <button class="primary" id="start">新的人生！</button>
       <button id="signin">每日签到</button>
-      <button class="primary" id="start">开始新人生</button>
-      <button id="auto">自动完成</button>
-      <button id="export">导出系数</button>
+      <button id="auto" class="quiet-button">快速演示</button>
     </div>
-    <p class="muted">天赋点数前六项为主属性，后十二项为副属性。</p>
     <p class="muted" id="wallet"></p>
+
   </section>
   <div id="players" class="player-grid">
     <section class="card player-panel" id="panel0">
       <h2>玩家1 <span id="status0" class="muted"></span></h2>
-      <details class="talent-fold" id="talentFold0" open><summary>天赋配置 <span class="fold-hint">点击收起 · </span></summary><div class="actions"><button data-player="0" data-action="even">均衡分配</button><button data-player="0" data-action="clear">清空</button></div>
+      <details class="talent-fold" id="talentFold0" open><summary>天赋配置 <span class="fold-hint">18项 · 可收起</span></summary><div class="actions"><button data-player="0" data-action="even">均衡分配</button><button data-player="0" data-action="random">随机分配</button><button data-player="0" data-action="clear" class="quiet-button">清空</button></div>
       <div id="talents0" class="attributes"></div></details>
-      <div class="mini-stats" id="summary0"></div>
+      <div class="mini-stats" id="summary0"></div><div id="stats0" class="current-stats"></div>
       <div id="offers0" class="offers"><p class="muted">开始游戏后显示事件。</p></div>
-      <details><summary>查看当前属性</summary><div id="stats0" class="attributes"></div></details>
+      
     </section>
     <section class="card player-panel" id="panel1">
       <h2>玩家2 <span id="status1" class="muted"></span></h2>
-      <details class="talent-fold" id="talentFold1" open><summary>天赋配置 <span class="fold-hint">点击收起 · </span></summary><div class="actions"><button data-player="1" data-action="even">均衡分配</button><button data-player="1" data-action="clear">清空</button></div>
+      <details class="talent-fold" id="talentFold1" open><summary>天赋配置 <span class="fold-hint">18项 · 可收起</span></summary><div class="actions"><button data-player="1" data-action="even">均衡分配</button><button data-player="1" data-action="random">随机分配</button><button data-player="1" data-action="clear" class="quiet-button">清空</button></div>
       <div id="talents1" class="attributes"></div></details>
-      <div class="mini-stats" id="summary1"></div>
+      <div class="mini-stats" id="summary1"></div><div id="stats1" class="current-stats"></div>
       <div id="offers1" class="offers"><p class="muted">开始游戏后显示事件。</p></div>
-      <details><summary>查看当前属性</summary><div id="stats1" class="attributes"></div></details>
+      
     </section>
   </div>
   <div class="event-toast" id="eventToast" role="status" aria-live="polite"></div>
   <section class="card" id="finalReview" hidden></section>
+    <section class="card" id="resultsCard"><h2>人生足迹 · 最新结算</h2><div id="log" class="log"></div></section>
+  <section class="card"><details open><summary><b>决策池 · 历史统计</b></summary><div id="decisionPool"><p class="muted">开始游戏后显示统计。</p></div></details></section>
   <div class="bottom-grid">
-    <section class="card"><h2>人生事件</h2><div id="log" class="log"></div></section>
-    <section class="card"><h2>排行榜</h2><div class="scroll"><table><thead><tr><th>玩家</th><th>年龄</th><th>累计得分</th><th>状态</th></tr></thead><tbody id="board"></tbody></table></div></section>
+    
+
+  <section class="card"><h2>排行榜</h2><div class="scroll"><table><thead><tr><th>排名</th><th>玩家</th><th>年龄</th><th>平均决策得分</th><th>总分</th><th>状态</th></tr></thead><tbody id="board"></tbody></table></div></section>
   </div>
-  <section class="card"><details><summary><b>交互规则与系数</b>（展开查看）</summary><p class="muted">属性协同与得分协同分别计算；正系数表示作用幅度，成功或失败决定结果方向。系数属于游戏假设，并非实证因果估计。</p><div class="scroll rules"><table><thead><tr><th>属性对</th><th>机制</th><th>属性系数</th><th>得分系数</th></tr></thead><tbody id="rules"></tbody></table></div></details></section>
+  <section class="developer-section"><details><summary>高级设置</summary><div class="card"><div class="actions"><label>指定开局 <input id="seed" type="number" placeholder="随机" style="width:120px"></label><span id="actualSeed" class="muted"></span></div><details><summary>153组交互系数</summary><p class="muted">协同系数固定；各组合的社会意义可在下表查看。</p><div class="scroll rules"><table><thead><tr><th>属性对</th><th>机制</th><th>属性系数</th><th>得分系数</th></tr></thead><tbody id="rules"></tbody></table></div></details><details><summary>完整事件记录</summary><pre id="devLog" class="dev-log"></pre></details></div></details></section>
 </main>
 <script src="config.js"></script>
 <script src="meanings.js"></script>
