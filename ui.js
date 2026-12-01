@@ -176,7 +176,7 @@
           }
           if (common && common[1] >= 2) notes.push(`${common[1]}次选中${common[0]}`);
           return `<article class="life-ending"><div class="ending-head"><h3>${p.name} · 最终排名${E.finalRank(p,game.players)}/${game.players.length}</h3><strong>${E.average(p).toFixed(2)} <small>平均分</small></strong></div>
-          <p>寿命 ${p.age.toFixed(0)}岁 · 平均决策得分 ${E.average(p).toFixed(2)} · 总分 ${p.score.toFixed(2)} · 决策 ${p.scored}次</p>
+          <p>享年 ${p.age.toFixed(0)}岁 · 平均决策得分 ${E.average(p).toFixed(2)} · 总分 ${p.score.toFixed(2)} · 决策 ${p.scored}次</p>
           ${notes.length ? `<p>${notes.join('；')}。</p>` : ''}
           <p class="ending-tags">优势属性：${strengths.map(a=>a+' '+p.stats[a].toFixed(1)).join(' · ')}</p></article>`;
         }).join('');
