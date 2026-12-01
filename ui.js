@@ -3,7 +3,7 @@
   const E = window.LifeEngine;
   const C = window.LifeConfig;
   const $ = id => document.getElementById(id);
-  const STORE_KEY = 'lifesim07';
+  const STORE_KEY = 'lifesim09';
 
   let wallet = C.initialTalent;
   let lastSignIn = '';
@@ -82,16 +82,16 @@
       return;
     }
     if (!active) {
-      $(`offers${index}`).innerHTML = `<p class="muted">${p.alive ? '等待另一位玩家完成当前决策。' : '已结束人生。'}</p>`;
+      $(`offers${index}`).innerHTML = `<p class="muted">${p.alive ? '已提交选择，等待另一位玩家。' : '已结束人生。'}</p>`;
       return;
     }
     const labels = {gain:'属性交互 · 改变属性',boost:'成长 · 主副各+10',score:'得分交互 · 改变总分'};
     $(`offers${index}`).innerHTML = `<p><b>${event.year}岁 · ${labels[event.type]}</b></p>` +
-      game.offers.map((pair,i) => `<button class="offer" data-choice="${i}" data-player="${index}">
+      game.offersByPlayer[index].map((pair,i) => `<button class="offer" data-choice="${i}" data-player="${index}">
         <b>${i+1}. ${pair.a} × ${pair.b}</b>
         <span class="muted">${pair.mechanism} · 实力 ${E.strength(p,pair).toFixed(1)} ·
         ${event.type === 'score' ? '得分' : '属性'}协同 ${
-          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)}</span>
+          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)} · 预估独立收益 ${E.evaluate(p,pair,event.type,null,null).total.toFixed(1)}</span>
       </button>`).join('');
   }
 
@@ -114,7 +114,7 @@
   function startGame() {
     game = E.createGame(isDuel() ? talents : [talents[0]], Number($('seed').value) || C.seed,
       isDuel() ? 0 : Number($('npcCount').value));
-    game.log.push('新人生开始：基础寿命对数正态分布，算术均值75岁。');
+    game.log.push('新人生开始：平均基础寿命75岁；双方选择共同决定竞争、合作或独立收益。');
     E.nextEvent(game);
     renderGame();
   }
