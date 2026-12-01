@@ -126,7 +126,7 @@ window.LifeEngine = (() => {
     });
     for(const {p,pair,out} of outcomes){
       apply(p,pair,type,out);
-      if(type==='boost'){g.log.push(`${year}岁 ${p.name} 选择提升${pair.a}×${pair.b}`);continue;}
+      if(type==='boost'){g.log.push(`${year}岁 ${p.name} 选择提升 ${pair.a}×${pair.b}`);continue;}
       const detail=out.contacts.map(x=>`${x.player}:${x.relation}`).join('、');
       const label=detail?`${pair.a}×${pair.b} [${detail}]`:`${pair.a}×${pair.b} [独立]`;
       g.log.push(`${year}岁 ${p.name} ${label}：基础${out.baseline.toFixed(1)} + 协同${out.synergy.toFixed(1)} + 能力${out.ability.toFixed(1)} + 博弈${out.social.toFixed(2)} (${(out.modifier*100).toFixed(1)}%) = ${out.total.toFixed(2)}`);
