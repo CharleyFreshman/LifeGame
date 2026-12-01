@@ -93,3 +93,8 @@ button:focus-visible,summary:focus-visible { outline:2px solid #4269dc; outline-
 .review-player{padding:12px 0;border-bottom:1px solid #e6eaf2}
 .review-player h3{margin:0 0 7px;font-size:16px}
 .review-player p{margin:5px 0;line-height:1.6}
+
+.decision-meaning{padding:10px 12px;border-radius:9px;background:#edf6ff;color:#244c77;font-weight:650;font-size:14px;}
+
+/* Show the previous choice's social meaning on the next decision screen. */
+.offers .decision-meaning { margin: 5px 0 9px; padding: 7px 10px; font-size: 12px; font-weight: 600; }

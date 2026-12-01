@@ -95,16 +95,21 @@
       return;
     }
     if (!active) {
-      $(`offers${index}`).innerHTML = `<p class="muted">${p.alive ? '已提交选择，等待另一位玩家。' : '已结束人生。'}</p>`;
+      const last = p.reasons[p.reasons.length - 1];
+      const submitted = game.pending[index] !== undefined && last?.year === event?.year;
+      $(`offers${index}`).innerHTML = `<p class="muted">${p.alive ? '已提交选择，等待其他玩家。' : '已结束人生。'}</p>` +
+        (submitted ? `<p class="decision-meaning">本次选择：${last.reason}</p>` : '');
       return;
     }
+    const previous = p.reasons[p.reasons.length - 1];
+    const previousMeaning = previous ? `<p class="decision-meaning">上一决策：${previous.reason}</p>` : '';
     const labels = {gain:'改变属性',boost:'属性成长',score:'改变得分'};
-    $(`offers${index}`).innerHTML = `<p><b>${event.year}岁 · ${labels[event.type]}</b></p>` +
+    $(`offers${index}`).innerHTML = `<p><b>${event.year}岁 · ${labels[event.type]}</b></p>` + previousMeaning +
       game.offersByPlayer[index].map((pair,i) => `<button class="offer" data-choice="${i}" data-player="${index}">
         <b>${i+1}. ${pair.a} × ${pair.b}</b>
         <span class="muted">${pair.mechanism} · 实力 ${E.strength(p,pair).toFixed(1)} ·
         ${event.type === 'score' ? '得分' : '属性'}协同 ${
-          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)} · ${event.type === 'score' ? '独立得分参考' : event.type === 'boost' ? '基础成长各+10' : '属性增量参考'} ${event.type === 'boost' ? '' : E.evaluate(p,pair,event.type,null,null).total.toFixed(1)}</span>
+          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)} · ${event.type === 'score' ? '独立得分参考' : event.type === 'boost' ? '基础成长各+10' : '属性增量参考'} ${event.type === 'boost' ? '' : E.evaluate(p,pair,event.type).total.toFixed(1)}</span>
       </button>`).join('');
   }
 
@@ -133,7 +138,12 @@
 
   function startGame() {
     $('finalReview').hidden = true;
-    game = E.createGame(isDuel() ? talents : [talents[0]], Number($('seed').value) || C.seed,
+    const enteredSeed = $('seed').value.trim();
+    const seed = enteredSeed === ''
+      ? (globalThis.crypto?.getRandomValues ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296))
+      : (Number(enteredSeed) >>> 0);
+    $('actualSeed').textContent = `本局种子：${seed}`;
+    game = E.createGame(isDuel() ? talents : [talents[0]], seed,
       isDuel() ? 0 : Number($('npcCount').value));
     game.log.push('新人生开始：平均基础寿命75岁；双方选择共同决定竞争、合作或独立收益。');
     E.nextEvent(game);
@@ -170,7 +180,7 @@
       const selected = game.offersByPlayer[game.turn]?.[Number(choice.dataset.choice)];
       const reason = E.decisionReason(game.players[game.turn], selected, game.event.type);
       E.select(game, Number(choice.dataset.choice));
-      announce(selected ? `已选择 ${selected.a} × ${selected.b} · ${reason}` : '选择已提交');
+      announce(selected ? `已选择 ${selected.a} × ${selected.b}` : '选择已提交');
       renderGame();
     }
   });

@@ -29,7 +29,7 @@ window.LifeEngine = (() => {
       '创造':12,'审美':12,'性格':16,'意志':12,'情绪':18,'适应':15,
       '技能':2,'表达':5,'社交':8,'财富':10,'人脉':5,'学历':0
     };
-    const stats=Object.fromEntries(A.map(a=>[a,clamp(startingLevels[a]+normal(r)*1.2)]));
+    const stats=Object.fromEntries(A.map(a=>[a,clamp(startingLevels[a]+normal(r)*0.25)]));
     const sigma=C.lifespan.logSigma,mu=Math.log(C.lifespan.mean)-sigma*sigma/2;
     return {name,talent:t,primary:order(t).slice(0,6),secondary:order(t).slice(6),stats,
       baseLife:Math.exp(mu+sigma*normal(r)),age:0,score:0,alive:true,history:[], reasons:[]};
@@ -44,23 +44,59 @@ window.LifeEngine = (() => {
   function percentile(p,players,pair){const rivals=players.filter(x=>x!==p&&x.alive);if(!rivals.length)return .5;const s=strength(p,pair);return rivals.reduce((n,x)=>n+(strength(x,pair)<s?1:strength(x,pair)===s?.5:0),0)/rivals.length;}
   function choices(p,r){const out=[],seen=new Set();while(out.length<3){const a=p.primary[Math.floor(r()*6)],b=p.secondary[Math.floor(r()*12)],pair=pairMap.get(key(a,b));if(!seen.has(pair.key)){seen.add(pair.key);out.push(pair);}}return out;}
   function schedule(){const out=[];for(let y=0;y<=125;y++){if(y%10===0)out.push({year:y,type:'gain'});if(y>=5&&y%10===5)out.push({year:y,type:'boost'});if(y>=10&&y%10===0)out.push({year:y,type:'score'});}return out;}
-  // Five broad opportunity arenas, intentionally explicit and editable.
-  const domains=[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4];
-  function arena(pair){const a=domains[A.indexOf(pair.a)],b=domains[A.indexOf(pair.b)];return a===b?a:Math.min(a,b);}
-  function relationship(a,b){const da=arena(a),db=arena(b);return da===db?'竞争':Math.abs(da-db)===1?'合作':'独立';}
-  function evaluate(p,pair,kind,other,otherPair){
+  // Pair relations use the players' main and secondary slots, not arbitrary domains.
+  // Same main+secondary: strong competition; same main: weak competition;
+  // same secondary: cooperation; crossed slots: complementary cooperation.
+  function relationship(a,b){
+    if(a.a===b.a && a.b===b.b) return '强竞争';
+    if(a.a===b.a) return '弱竞争';
+    if(a.b===b.b) return '合作';
+    if(a.a===b.b || a.b===b.a) return '互补合作';
+    return '独立';
+  }
+  const RELATION_WEIGHTS = Object.freeze({
+    '强竞争':-0.15,'弱竞争':-0.08,'合作':0.08,'互补合作':0.12,'独立':0
+  });
+  // A contest is zero-sum at the pair level. The more capable competitor
+  // receives a positive modifier; the weaker receives a negative one.
+  function pairModifier(p,pair,q,qpair,kind){
+    const relation=relationship(pair,qpair);
+    const weight=RELATION_WEIGHTS[relation];
+    if(weight===0)return {relation,modifier:0};
+    if(weight>0){
+      const s1=strength(p,pair,kind),s2=strength(q,qpair,kind);
+      const complement=0.75+0.25*Math.min(s1,s2)/Math.max(1,s1,s2);
+      return {relation,modifier:weight*complement};
+    }
+    const diff=strength(p,pair,kind)-strength(q,qpair,kind);
+    const advantage=Math.tanh(diff/20);
+    return {relation,modifier:-weight*advantage};
+  }
+  // Aggregate only actual relationships; inactive and independent players do
+  // not dilute the effect. Clamp the total to +/-15% of base event score.
+  function groupModifier(p,pair,kind,opponents){
+    const contacts=[];
+    for(const {player,choice} of opponents){
+      const edge=pairModifier(p,pair,player,choice,kind);
+      if(edge.relation!=='独立')contacts.push({...edge,player:player.name});
+    }
+    const raw=contacts.reduce((sum,x)=>sum+x.modifier,0);
+    const modifier=contacts.length?Math.max(-0.15,Math.min(0.15,raw/Math.sqrt(contacts.length))):0;
+    return {modifier,contacts};
+  }
+  function evaluate(p,pair,kind,opponents=[]){
     const coefficient=kind==='gain'?pair.gain:pair.score;
     const own=strength(p,pair,kind);
-    const relation=other&&otherPair?relationship(pair,otherPair):'独立';
-    const rival=other&&otherPair?strength(other,otherPair,kind):0;
-    // A shared limited opportunity: relative advantage determines who receives bonus.
-    const contest=relation==='竞争'?(own>rival?3:own<rival?-3:0):0;
-    const social=relation==='合作'?2:relation==='独立'?0:0;
     const baseline=kind==='boost'?10:kind==='score'?2:1;
     const synergy=kind==='boost'?0:kind==='score'?6*coefficient:3*coefficient;
     const ability=kind==='boost'?0:kind==='score'?own/25:own/50;
-    const total=baseline+synergy+ability+contest+social;
-    return {baseline,synergy,ability,contest,social,total,relation,own,rival,coefficient};
+    const baseTotal=baseline+synergy+ability;
+    // The growth event has a fixed +10 per attribute; only scoring events
+    // involve direct competition/cooperation in this version.
+    const group=kind==='score'?groupModifier(p,pair,kind,opponents):{modifier:0,contacts:[]};
+    const social=baseTotal*group.modifier;
+    return {baseline,synergy,ability,contest:0,social,total:baseTotal+social,
+      baseTotal,modifier:group.modifier,contacts:group.contacts,relation:group.contacts.length?'群体交互':'独立',own,coefficient};
   }
   function apply(p,pair,type,out){
     if(type==='score')p.score+=out.total;
@@ -78,18 +114,24 @@ window.LifeEngine = (() => {
   }
   function select(g,index,reason=''){if(g.done||!g.event||!g.offers[index])return null;const i=g.turn;g.pending[i]=index;const pair=g.offersByPlayer[i][index];
     const generated=decisionReason(g.players[i],pair,g.event.type);
-    g.players[i].reasons.push({year:g.event.year,reason:generated});g.turn++;setupTurn(g);return {submitted:true};}
-  function settle(g){const type=g.event.type,year=g.event.year;const active=Object.keys(g.pending).map(Number);const outcomes=[];
-    for(const i of active){const p=g.players[i],pair=g.offersByPlayer[i][g.pending[i]];
-      // Duel: each player's submitted option affects the other. NPC: next active opponent.
-      const rivals=active.filter(j=>j!==i),j=rivals.length?rivals[(i+year)%rivals.length]:null;
-      const other=j===null?null:g.players[j],otherPair=j===null?null:g.offersByPlayer[j][g.pending[j]];
-      outcomes.push({p,pair,out:evaluate(p,pair,type,other,otherPair)});
+    g.players[i].reasons.push({year:g.event.year,reason:generated});g.log.push(`${g.event.year}岁 ${g.players[i].name}选择 ${pair.a}×${pair.b}`);g.turn++;setupTurn(g);return {submitted:true,meaning:generated};}
+  function settle(g){
+    const type=g.event.type,year=g.event.year;
+    const active=Object.keys(g.pending).map(Number);
+    // Freeze all choices and pre-event statistics before calculating results.
+    const submitted=active.map(i=>({index:i,player:g.players[i],choice:g.offersByPlayer[i][g.pending[i]]}));
+    const outcomes=submitted.map(({index,player,choice})=>{
+      const opponents=submitted.filter(x=>x.index!==index);
+      return {p:player,pair:choice,out:evaluate(player,choice,type,opponents)};
+    });
+    for(const {p,pair,out} of outcomes){
+      apply(p,pair,type,out);
+      const detail=out.contacts.map(x=>`${x.player}:${x.relation}`).join('、')||'无关联';
+      g.log.push(`${year}岁 ${p.name} ${pair.a}×${pair.b} [${detail}]：基础${out.baseline.toFixed(1)} + 协同${out.synergy.toFixed(1)} + 能力${out.ability.toFixed(1)} + 博弈${out.social.toFixed(2)} (${(out.modifier*100).toFixed(1)}%) = ${out.total.toFixed(2)}`);
     }
-    for(const {p,pair,out} of outcomes){apply(p,pair,type,out);g.log.push(`${year}岁 ${p.name} ${pair.a}×${pair.b} [${out.relation}]：基础${out.baseline.toFixed(1)} + 协同${out.synergy.toFixed(1)} + 能力${out.ability.toFixed(1)} + 博弈${(out.contest+out.social).toFixed(1)} = ${out.total.toFixed(2)}`);}
     g.event=null;nextEvent(g);
   }
-  function autoChoice(p,options,type,players=[]){return options.map((pair,index)=>({index,value:evaluate(p,pair,type,null,null).total})).sort((a,b)=>b.value-a.value||a.index-b.index)[0].index;}
+  function autoChoice(p,options,type,players=[]){return options.map((pair,index)=>({index,value:evaluate(p,pair,type).total})).sort((a,b)=>b.value-a.value||a.index-b.index)[0].index;}
   function playNPCs(g){while(!g.done&&g.event&&g.players[g.turn]?.name.startsWith('NPC')){const p=g.players[g.turn];select(g,autoChoice(p,g.offers,g.event.type,g.players),'争取当前收益');}}
-  return {A,pairs,blankTalent,normalizeTalent,createGame,choices,select,nextEvent,playNPCs,autoChoice,decisionReason,lifespan,strength,percentile,evaluate,relationship,rng};
+  return {RELATION_WEIGHTS,pairModifier,groupModifier,A,pairs,blankTalent,normalizeTalent,createGame,choices,select,nextEvent,playNPCs,autoChoice,decisionReason,lifespan,strength,percentile,evaluate,relationship,rng};
 })();
