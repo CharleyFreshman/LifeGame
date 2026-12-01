@@ -29,7 +29,9 @@ button:disabled { opacity:.4; cursor:default; }
 .offer b { display:block; margin-bottom:3px; }
 .offer .muted { font-size:11px; }
 .offers { min-height:42px; }
-.log { height:185px; overflow:auto; font-size:12px; line-height:1.5; }
+.bottom-grid > .card { display:flex; flex-direction:column; }
+.bottom-grid .scroll { flex:1; min-height:160px; }
+.log { flex:1; min-height:160px; overflow:auto; font-size:12px; line-height:1.5; }
 .log div { padding:4px 0; border-bottom:1px solid #edf0f4; }
 .scroll { overflow:auto; }
 .rules { max-height:270px; }
