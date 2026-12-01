@@ -50,12 +50,12 @@ window.LifeEngine = (() => {
   function relationship(a,b){
     if(a.a===b.a && a.b===b.b) return '强竞争';
     if(a.a===b.a) return '弱竞争';
-    if(a.b===b.b) return '合作';
-    if(a.a===b.b || a.b===b.a) return '互补合作';
+    if(a.b===b.b) return '协作';
+    if(a.a===b.b || a.b===b.a) return '互补';
     return '独立';
   }
   const RELATION_WEIGHTS = Object.freeze({
-    '强竞争':-0.15,'弱竞争':-0.08,'合作':0.08,'互补合作':0.12,'独立':0
+    '强竞争':-0.15,'弱竞争':-0.08,'协作':0.08,'互补':0.12,'独立':0
   });
   // A contest is zero-sum at the pair level. The more capable competitor
   // receives a positive modifier; the weaker receives a negative one.
@@ -91,12 +91,12 @@ window.LifeEngine = (() => {
     const synergy=kind==='boost'?0:kind==='score'?6*coefficient:3*coefficient;
     const ability=kind==='boost'?0:kind==='score'?own/25:own/50;
     const baseTotal=baseline+synergy+ability;
-    // The growth event has a fixed +10 per attribute; only scoring events
-    // involve direct competition/cooperation in this version.
-    const group=kind==='score'?groupModifier(p,pair,kind,opponents):{modifier:0,contacts:[]};
-    const social=baseTotal*group.modifier;
+    // Growth is fixed +10 per attribute; gain events carry contest weight at half of score.
+    const group=kind==='boost'?{modifier:0,contacts:[]}:groupModifier(p,pair,kind,opponents);
+    const modifier=group.modifier*(kind==='gain'?0.5:1);
+    const social=baseTotal*modifier;
     return {baseline,synergy,ability,contest:0,social,total:baseTotal+social,
-      baseTotal,modifier:group.modifier,contacts:group.contacts,relation:group.contacts.length?'群体交互':'独立',own,coefficient};
+      baseTotal,modifier,contacts:group.contacts,relation:group.contacts.length?'群体交互':'独立',own,coefficient};
   }
   function apply(p,pair,type,out){
     if(type==='score')p.score+=out.total;
@@ -114,7 +114,7 @@ window.LifeEngine = (() => {
   }
   function select(g,index,reason=''){if(g.done||!g.event||!g.offers[index])return null;const i=g.turn;g.pending[i]=index;const pair=g.offersByPlayer[i][index];
     const generated=decisionReason(g.players[i],pair,g.event.type);
-    g.players[i].reasons.push({year:g.event.year,reason:generated});g.log.push(`${g.event.year}岁 ${g.players[i].name}选择 ${pair.a}×${pair.b}`);g.turn++;setupTurn(g);return {submitted:true,meaning:generated};}
+    g.players[i].reasons.push({year:g.event.year,reason:generated});g.turn++;setupTurn(g);return {submitted:true,meaning:generated};}
   function settle(g){
     const type=g.event.type,year=g.event.year;
     const active=Object.keys(g.pending).map(Number);
@@ -126,8 +126,10 @@ window.LifeEngine = (() => {
     });
     for(const {p,pair,out} of outcomes){
       apply(p,pair,type,out);
-      const detail=out.contacts.map(x=>`${x.player}:${x.relation}`).join('、')||'无关联';
-      g.log.push(`${year}岁 ${p.name} ${pair.a}×${pair.b} [${detail}]：基础${out.baseline.toFixed(1)} + 协同${out.synergy.toFixed(1)} + 能力${out.ability.toFixed(1)} + 博弈${out.social.toFixed(2)} (${(out.modifier*100).toFixed(1)}%) = ${out.total.toFixed(2)}`);
+      if(type==='boost'){g.log.push(`${year}岁 ${p.name} 选择提升${pair.a}×${pair.b}`);continue;}
+      const detail=out.contacts.map(x=>`${x.player}:${x.relation}`).join('、');
+      const label=detail?`${pair.a}×${pair.b} [${detail}]`:`${pair.a}×${pair.b} [独立]`;
+      g.log.push(`${year}岁 ${p.name} ${label}：基础${out.baseline.toFixed(1)} + 协同${out.synergy.toFixed(1)} + 能力${out.ability.toFixed(1)} + 博弈${out.social.toFixed(2)} (${(out.modifier*100).toFixed(1)}%) = ${out.total.toFixed(2)}`);
     }
     g.event=null;nextEvent(g);
   }

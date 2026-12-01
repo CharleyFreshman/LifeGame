@@ -91,7 +91,7 @@
     panel.classList.toggle('inactive', !p.alive);
     panel.classList.toggle('is-turn', Boolean(active));
     if (game.done) {
-      $(`offers${index}`).innerHTML = '<p class="muted">本局已结束。</p>';
+      $(`offers${index}`).innerHTML = '<p class="muted">人生已结束。</p>';
       return;
     }
     if (!active) {
@@ -104,13 +104,13 @@
     const previous = p.reasons[p.reasons.length - 1];
     const previousMeaning = previous ? `<p class="decision-meaning">上一决策：${previous.reason}</p>` : '';
     const labels = {gain:'改变属性',boost:'属性成长',score:'改变得分'};
-    $(`offers${index}`).innerHTML = `<p><b>${event.year}岁 · ${labels[event.type]}</b></p>` + previousMeaning +
+    $(`offers${index}`).innerHTML = `<p><b>${event.year}岁 · ${labels[event.type]}</b></p>` +
       game.offersByPlayer[index].map((pair,i) => `<button class="offer" data-choice="${i}" data-player="${index}">
         <b>${i+1}. ${pair.a} × ${pair.b}</b>
-        <span class="muted">${pair.mechanism} · 实力 ${E.strength(p,pair).toFixed(1)} ·
+        <span class="muted">组合实力 ${E.strength(p,pair).toFixed(1)} ·
         ${event.type === 'score' ? '得分' : '属性'}协同 ${
-          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)} · ${event.type === 'score' ? '独立得分参考' : event.type === 'boost' ? '基础成长各+10' : '属性增量参考'} ${event.type === 'boost' ? '' : E.evaluate(p,pair,event.type).total.toFixed(1)}</span>
-      </button>`).join('');
+          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)} · ${event.type === 'score' ? '预估独立得分' : event.type === 'boost' ? '基础属性各+10' : '预估属性增量'} ${event.type === 'boost' ? '' : E.evaluate(p,pair,event.type).total.toFixed(1)}</span>
+      </button>`).join('') + previousMeaning;
   }
 
   function renderGame() {
@@ -125,10 +125,11 @@
     if (game.done) {
       $('finalReview').hidden = false;
       $('finalReview').innerHTML = game.players.filter(p=>p.name.startsWith('玩家')).map(p=>{
+        const rank=[...game.players].sort((a,b)=>b.score-a.score).indexOf(p)+1;
         const best=[...E.A].sort((a,b)=>p.stats[b]-p.stats[a]).slice(0,3);
         const notable=[...p.history].sort((a,b)=>b.delta-a.delta).slice(0,2);
         const choices=p.reasons.filter(x=>x.reason).slice(-4).map(x=>`${x.year}岁「${x.reason}」`).join('、');
-        return `<div class="review-player"><h3>${p.name} · 人生回顾</h3><p>最终${p.age.toFixed(1)}岁，累计${p.score.toFixed(2)}分。突出属性：${best.map(a=>`${a}${p.stats[a].toFixed(1)}`).join('、')}。</p><p>突出事件：${notable.map(h=>`${h.year}岁${h.pair.a}×${h.pair.b}（${h.delta.toFixed(1)}）`).join('；')||'无'}。</p><p>近期决策：${choices||'无'}。</p></div>`;
+        return `<div class="review-player"><h3>${p.name} · 人生回顾</h3><p>你活到了${p.age.toFixed(1)}岁，累积获得${p.score.toFixed(2)}分，排名第${rank}。你的突出属性：${best.map(a=>`${a}${p.stats[a].toFixed(1)}`).join('、')}。</p><p>重大事件：${notable.map(h=>`${h.year}岁${h.pair.a}×${h.pair.b}（${h.delta.toFixed(1)}）`).join('；')||'无'}。</p><p>近期决策：${choices||'无'}。</p></div>`;
       }).join('');
       const top = Math.max(...game.players.map(p => p.score));
       const winners = game.players.filter(p => Math.abs(p.score-top)<1e-9).map(p => p.name);
@@ -142,10 +143,9 @@
     const seed = enteredSeed === ''
       ? (globalThis.crypto?.getRandomValues ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296))
       : (Number(enteredSeed) >>> 0);
-    $('actualSeed').textContent = `本局种子：${seed}`;
     game = E.createGame(isDuel() ? talents : [talents[0]], seed,
       isDuel() ? 0 : Number($('npcCount').value));
-    game.log.push('新人生开始：平均基础寿命75岁；双方选择共同决定竞争、合作或独立收益。');
+    game.log.push('新人生开始：不同属性带来不同结果；双方选择共同决定竞争、合作或独立收益。');
     E.nextEvent(game);
     $('talentFold0').open = false;
     $('talentFold1').open = false;
