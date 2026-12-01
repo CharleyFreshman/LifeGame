@@ -1,23 +1,35 @@
-# LifeSim v1.0 — compact UI and motion
+# LifeSim v1.4
 
-Unzip the project and open `index.html` locally. All JavaScript and CSS files must remain alongside the HTML.
+基于 v1.0 修改，保留 18 属性、153 组双系数、三选一事件及双人同步结算。
 
-## UI changes from v0.9
-- Each player's 18-talent allocation is independently collapsible. Both panels start expanded for configuration and automatically collapse when a new game begins. Click the heading to reopen.
-- Event option cards have subtle hover lift and clear keyboard focus. The active player's panel has a subtle highlight.
-- A short toast confirms event selection, while the full numerical breakdown remains in the event log.
-- Animations honor `prefers-reduced-motion`.
-- Original rules, game logic, coefficient tables, two-player decisions, and saved talents/sign-in state are unchanged.
+## 启动
 
-## Files
-- `index.html`: page layout and collapsible talent panels
-- `style.css`: compact layout and transitions
-- `ui.js`: interaction and confirmation feedback
-- `engine.js`: simulation mechanics (unchanged)
-- `config.js`: coefficients and constants (unchanged)
-- `test.js`: simulation regression test
+解压全部文件，在浏览器打开 `index.html`。必须保留 `config.js`、`meanings.js`、`engine.js`、`ui.js`、`style.css` 在同一目录。
 
-## Test
-`node --check ui.js && node test.js`
+## 本版修改
 
-The command-line engine regression test passes. Visual testing in a real browser has not been performed.
+- 出生属性改为共同年龄基线，个体随机扰动标准差 1.2；知识/技能从 2 左右开始，学历从 0 左右开始。具体数值在 `engine.js` 的 `startingLevels`。
+- 事件标题：`X岁 · 改变属性`、`X岁 · 属性成长`、`X岁 · 改变得分`。
+- 手动和自动决策均由程序根据所选属性对查找153条逐一编写的10字以内社会交互意义，写入 `reasons`；玩家只需选择事件。
+- 游戏结束后总结玩家1/玩家2的最终得分、年龄、最高三项属性、两次突出事件和近期决策。
+- 双人双方分别提交，第一人的选项在第二人提交前不显示，所有收益在双方提交后共同结算。
+
+## 计算及限制
+
+`config.js` 储存寿命和事件系数；`engine.js` 包含全部 153 组由固定哈希生成的双系数。`autoChoice` 是每步选择**独立预期收益最高**的贪心规则，不会预测未来十年及对手行动。
+
+`score` 为累计得分，`gain` 只增加属性，`boost` 给所选主副属性各 10 点基础成长。出生时不同属性的基线并不等于现实婴儿的可测心理量，而是游戏内潜在发展指标。
+
+## 平衡复测
+
+执行 `node test.js` 和 `node balance_test.js`。后者按18种单属性天赋、每种120个种子、9 NPC、贪心策略模拟，共 2160 局，输出 `balance_results.json`。本次最高平均分 53.369（创造），最低 49.731（意志），差距 7.3%。这是模拟内部平衡，不是现实社会的实证效度。
+
+## 已知限制
+
+- 每条交互解释的是属性组合的可能社会意义，不代表玩家的真实动机，也不是经过实证检验的因果结论。
+- 目前事件的合作/竞争由属性领域规则决定，仍可进一步深化。
+- 尚未进行真实浏览器视觉自动化测试。
+
+## 153条文本
+
+`meanings.js` 明确储存153条互不重复的社会交互描述，每条不超过10个汉字。每次选择自动展示对应描述，无须玩家填写。

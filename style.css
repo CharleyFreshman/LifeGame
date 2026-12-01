@@ -88,3 +88,8 @@ button:focus-visible,summary:focus-visible { outline:2px solid #4269dc; outline-
 @keyframes score-flash { 0%,100% { color:inherit; } 40% { color:#2563eb; } }
 @keyframes toast-in { 0% { opacity:0;transform:translate(-50%,12px); } 12%,80% { opacity:1;transform:translate(-50%,0); } 100% { opacity:0;transform:translate(-50%,-6px); } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important; } .event-toast.show { opacity:1;transform:translate(-50%,0); } }
+
+/* v1.1: compact decision rationale and postgame review */
+.review-player{padding:12px 0;border-bottom:1px solid #e6eaf2}
+.review-player h3{margin:0 0 7px;font-size:16px}
+.review-player p{margin:5px 0;line-height:1.6}

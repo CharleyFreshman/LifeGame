@@ -98,13 +98,13 @@
       $(`offers${index}`).innerHTML = `<p class="muted">${p.alive ? '已提交选择，等待另一位玩家。' : '已结束人生。'}</p>`;
       return;
     }
-    const labels = {gain:'属性交互 · 改变属性',boost:'成长 · 主副各+10',score:'得分交互 · 改变总分'};
+    const labels = {gain:'改变属性',boost:'属性成长',score:'改变得分'};
     $(`offers${index}`).innerHTML = `<p><b>${event.year}岁 · ${labels[event.type]}</b></p>` +
       game.offersByPlayer[index].map((pair,i) => `<button class="offer" data-choice="${i}" data-player="${index}">
         <b>${i+1}. ${pair.a} × ${pair.b}</b>
         <span class="muted">${pair.mechanism} · 实力 ${E.strength(p,pair).toFixed(1)} ·
         ${event.type === 'score' ? '得分' : '属性'}协同 ${
-          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)} · 预估独立收益 ${E.evaluate(p,pair,event.type,null,null).total.toFixed(1)}</span>
+          (event.type === 'score' ? pair.score : pair.gain).toFixed(3)} · ${event.type === 'score' ? '独立得分参考' : event.type === 'boost' ? '基础成长各+10' : '属性增量参考'} ${event.type === 'boost' ? '' : E.evaluate(p,pair,event.type,null,null).total.toFixed(1)}</span>
       </button>`).join('');
   }
 
@@ -118,6 +118,13 @@
       <td>${p.alive ? '存活' : '结束'}</td></tr>`).join('');
     $('log').innerHTML = game.log.slice(-100).reverse().map(s => `<div>${s}</div>`).join('');
     if (game.done) {
+      $('finalReview').hidden = false;
+      $('finalReview').innerHTML = game.players.filter(p=>p.name.startsWith('玩家')).map(p=>{
+        const best=[...E.A].sort((a,b)=>p.stats[b]-p.stats[a]).slice(0,3);
+        const notable=[...p.history].sort((a,b)=>b.delta-a.delta).slice(0,2);
+        const choices=p.reasons.filter(x=>x.reason).slice(-4).map(x=>`${x.year}岁「${x.reason}」`).join('、');
+        return `<div class="review-player"><h3>${p.name} · 人生回顾</h3><p>最终${p.age.toFixed(1)}岁，累计${p.score.toFixed(2)}分。突出属性：${best.map(a=>`${a}${p.stats[a].toFixed(1)}`).join('、')}。</p><p>突出事件：${notable.map(h=>`${h.year}岁${h.pair.a}×${h.pair.b}（${h.delta.toFixed(1)}）`).join('；')||'无'}。</p><p>近期决策：${choices||'无'}。</p></div>`;
+      }).join('');
       const top = Math.max(...game.players.map(p => p.score));
       const winners = game.players.filter(p => Math.abs(p.score-top)<1e-9).map(p => p.name);
       $('log').insertAdjacentHTML('afterbegin', `<div><b>结算：${winners.join('、')}获胜。</b></div>`);
@@ -125,6 +132,7 @@
   }
 
   function startGame() {
+    $('finalReview').hidden = true;
     game = E.createGame(isDuel() ? talents : [talents[0]], Number($('seed').value) || C.seed,
       isDuel() ? 0 : Number($('npcCount').value));
     game.log.push('新人生开始：平均基础寿命75岁；双方选择共同决定竞争、合作或独立收益。');
@@ -160,8 +168,9 @@
     const choice = event.target.closest('button[data-choice]');
     if (choice && game && !game.done && Number(choice.dataset.player) === game.turn) {
       const selected = game.offersByPlayer[game.turn]?.[Number(choice.dataset.choice)];
+      const reason = E.decisionReason(game.players[game.turn], selected, game.event.type);
       E.select(game, Number(choice.dataset.choice));
-      announce(selected ? `已选择 ${selected.a} × ${selected.b} · 查看事件记录` : '选择已提交');
+      announce(selected ? `已选择 ${selected.a} × ${selected.b} · ${reason}` : '选择已提交');
       renderGame();
     }
   });
