@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LifeSim v0.9</title>
+  <title>LifeSim v1.0</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main class="wrap">
   <header class="header">
-    <div><h1>LifeSim <small>v0.9</small></h1><p class="muted">双人同时结算 · 竞争合作 · 可追溯得分 · 平均基础寿命75岁</p></div>
+    <div><h1>LifeSim <small>v1.0</small></h1><p class="muted">双人同时结算 · 竞争合作 · 可追溯得分 · 平均基础寿命75岁</p></div>
     <span class="pill">本地离线</span>
   </header>
   <section class="card settings">
@@ -29,21 +29,22 @@
   <div id="players" class="player-grid">
     <section class="card player-panel" id="panel0">
       <h2>玩家1 <span id="status0" class="muted"></span></h2>
-      <div class="actions"><button data-player="0" data-action="even">均衡分配</button><button data-player="0" data-action="clear">清空</button></div>
-      <div id="talents0" class="attributes"></div>
+      <details class="talent-fold" id="talentFold0" open><summary>天赋配置 <span class="fold-hint">点击收起 · 18项</span></summary><div class="actions"><button data-player="0" data-action="even">均衡分配</button><button data-player="0" data-action="clear">清空</button></div>
+      <div id="talents0" class="attributes"></div></details>
       <div class="mini-stats" id="summary0"></div>
       <div id="offers0" class="offers"><p class="muted">开始游戏后显示事件。</p></div>
       <details><summary>查看18项当前属性</summary><div id="stats0" class="attributes"></div></details>
     </section>
     <section class="card player-panel" id="panel1">
       <h2>玩家2 <span id="status1" class="muted"></span></h2>
-      <div class="actions"><button data-player="1" data-action="even">均衡分配</button><button data-player="1" data-action="clear">清空</button></div>
-      <div id="talents1" class="attributes"></div>
+      <details class="talent-fold" id="talentFold1" open><summary>天赋配置 <span class="fold-hint">点击收起 · 18项</span></summary><div class="actions"><button data-player="1" data-action="even">均衡分配</button><button data-player="1" data-action="clear">清空</button></div>
+      <div id="talents1" class="attributes"></div></details>
       <div class="mini-stats" id="summary1"></div>
       <div id="offers1" class="offers"><p class="muted">开始游戏后显示事件。</p></div>
       <details><summary>查看18项当前属性</summary><div id="stats1" class="attributes"></div></details>
     </section>
   </div>
+  <div class="event-toast" id="eventToast" role="status" aria-live="polite"></div>
   <div class="bottom-grid">
     <section class="card"><h2>人生事件</h2><div id="log" class="log"></div></section>
     <section class="card"><h2>排行榜</h2><div class="scroll"><table><thead><tr><th>玩家</th><th>年龄</th><th>累计得分</th><th>状态</th></tr></thead><tbody id="board"></tbody></table></div></section>

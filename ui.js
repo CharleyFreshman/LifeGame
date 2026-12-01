@@ -3,12 +3,24 @@
   const E = window.LifeEngine;
   const C = window.LifeConfig;
   const $ = id => document.getElementById(id);
-  const STORE_KEY = 'lifesim09';
+  const STORE_KEY = 'lifesim09'; // Keep existing v0.9 talent and sign-in saves.
 
   let wallet = C.initialTalent;
   let lastSignIn = '';
   let talents = [E.blankTalent(), E.blankTalent()];
   let game = null;
+  let toastTimer = null;
+
+  function announce(message) {
+    const toast = $('eventToast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.remove('show');
+    void toast.offsetWidth;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+  }
 
   const spent = talent => E.A.reduce((sum, a) => sum + talent[a], 0);
   const isDuel = () => $('mode').value === 'duel';
@@ -77,6 +89,7 @@
     ].map(([name,value]) => `<div class="tile">${name}<b>${value}</b></div>`).join('');
     renderStats(index,p);
     panel.classList.toggle('inactive', !p.alive);
+    panel.classList.toggle('is-turn', Boolean(active));
     if (game.done) {
       $(`offers${index}`).innerHTML = '<p class="muted">本局已结束。</p>';
       return;
@@ -116,6 +129,9 @@
       isDuel() ? 0 : Number($('npcCount').value));
     game.log.push('新人生开始：平均基础寿命75岁；双方选择共同决定竞争、合作或独立收益。');
     E.nextEvent(game);
+    $('talentFold0').open = false;
+    $('talentFold1').open = false;
+    announce('人生开始 · 天赋已收起，选择你的第一条路径');
     renderGame();
   }
 
@@ -143,7 +159,9 @@
     }
     const choice = event.target.closest('button[data-choice]');
     if (choice && game && !game.done && Number(choice.dataset.player) === game.turn) {
+      const selected = game.offersByPlayer[game.turn]?.[Number(choice.dataset.choice)];
       E.select(game, Number(choice.dataset.choice));
+      announce(selected ? `已选择 ${selected.a} × ${selected.b} · 查看事件记录` : '选择已提交');
       renderGame();
     }
   });

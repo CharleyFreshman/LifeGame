@@ -1,24 +1,23 @@
-# LifeSim v0.9 — 策略交互原型
+# LifeSim v1.0 — compact UI and motion
 
-基于 v0.8 修改，保留原页面与天赋配置。解压后打开 `index.html`。`config.js` 是寿命与强协同规则，`engine.js` 是153组交互生成、结算和博弈关系，`ui.js` 是页面与签到，`style.css` 是样式。
+Unzip the project and open `index.html` locally. All JavaScript and CSS files must remain alongside the HTML.
 
-## 新版得分规则（公开、确定性）
+## UI changes from v0.9
+- Each player's 18-talent allocation is independently collapsible. Both panels start expanded for configuration and automatically collapse when a new game begins. Click the heading to reopen.
+- Event option cards have subtle hover lift and clear keyboard focus. The active player's panel has a subtle highlight.
+- A short toast confirms event selection, while the full numerical breakdown remains in the event log.
+- Animations honor `prefers-reduced-motion`.
+- Original rules, game logic, coefficient tables, two-player decisions, and saved talents/sign-in state are unchanged.
 
-- 事件能力 E = (x+y)/2 + c × min(x,y)/2，其中 c 使用事件对应的得分或属性系数。
-- 得分事件：基础 2 + 协同 6c + 能力 E/25 + 博弈修正。
-- 属性事件：基础 1 + 协同 3c + 能力 E/50 + 博弈修正；两项属性各增加该值，正向增益受天赋比例放大。
-- 成长事件：两项属性各增加基础10点（按天赋成长倍率），无直接得分。
-- 同领域选择判定为竞争：能力高者 +3，低者 -3，平局0；相邻领域判定为合作：双方 +2；其他为独立：0。
-- 领域分组与竞争/合作判定是游戏性假设，位于 `engine.js` 的 `domains` 与 `relationship`。这是第一版可复核的博弈规则，尚无现实实证校准。
-- 双人同年先提交各自选项，双方提交后统一结算。事件日志展示每一项得分贡献。
-- 单人 NPC 的对手采用同事件中的其他玩家选项；自动完成采用**独立收益贪心**：只按当前选项不考虑对手时的估计收益选最高者，非最优博弈策略。
-- 仍按得分事件的累计总分判定胜负；属性事件不直接增加得分。
-- 对数正态基础寿命算术均值75岁；加成参数保持 v0.8。
+## Files
+- `index.html`: page layout and collapsible talent panels
+- `style.css`: compact layout and transitions
+- `ui.js`: interaction and confirmation feedback
+- `engine.js`: simulation mechanics (unchanged)
+- `config.js`: coefficients and constants (unchanged)
+- `test.js`: simulation regression test
 
-## 现有限制
+## Test
+`node --check ui.js && node test.js`
 
-这版首先解决「选择无相互作用、得分不可解释」的问题。领域映射仅是简化规则，策略深度有限，合作目前没有信任与背叛记忆；玩家轮流在同一屏幕提交选项，尚无防窥遮罩。没有重新完成18维天赋平衡实验，也未验证真实社会学系数。NPC自动选择没有预判竞争关系。
-
-## 测试
-
-`node test.js`：检查153组系数、双人完整人生、1/9 NPC完整人生及有限得分。`node --check engine.js`、`node --check ui.js` 进行语法检查。
+The command-line engine regression test passes. Visual testing in a real browser has not been performed.
