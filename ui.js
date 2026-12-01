@@ -80,7 +80,7 @@
     const holder=$(`stats${index}`);
     const expanded=holder.querySelector('.current-attributes')?.open ?? false;
     const extraExpanded=holder.querySelector('.extra-stats')?.open ?? false;
-    holder.innerHTML = `<details class="current-attributes" ${expanded?'open':''}><summary>当前属性 <span class="fold-hint">主6项 · 副12项 · 点击展开</span></summary><div class="attribute-content"><div class="talent-group-label">主属性 · 当前前6项</div><div class="attribute-bars">${main}</div><div class="talent-group-label">副属性 · 当前第7–12项</div><div class="attribute-bars">${visible}</div><details class="extra-stats" ${extraExpanded?'open':''}><summary>展开其余6项副属性</summary><div class="extra-stat-grid">${extra}</div></details></div></details>`;
+    holder.innerHTML = `<details class="current-attributes" ${expanded?'open':''}><summary>当前属性 <span class="fold-hint">点击展开</span></summary><div class="attribute-content"><div class="talent-group-label">主属性</div><div class="attribute-bars">${main}</div><div class="talent-group-label">副属性</div><div class="attribute-bars">${visible}</div><details class="extra-stats" ${extraExpanded?'open':''}><summary>展开其余</summary><div class="extra-stat-grid">${extra}</div></details></div></details>`;
   }
 
   function renderPlayer(index) {
@@ -115,10 +115,10 @@
     const previousMeaning = previous && previous.year < event.year ? `<p class="decision-meaning">上一轮决策含义：${previous.reason}</p>` : '';
     const labels = {gain:'改变属性',boost:'属性成长'};
     const offer=game.offersByPlayer[index],sel=selections[index];
-    const section=(title,items,slot)=>`<div class="choice-label">${title}</div><div class="choice-grid">${items.map(a=>`<button class="choice-attr ${sel[slot]===a?'selected':''}" data-slot="${slot}" data-attr-choice="${a}" data-player="${index}">${a}<small>${p.stats[a].toFixed(1)}</small></button>`).join('')}</div>`;
+    const section=(title,items,slot)=>`<div class="choice-label">${title}</div><div class="choice-grid choice-grid-${slot}">${items.map(a=>`<button class="choice-attr ${sel[slot]===a?'selected':''}" data-slot="${slot}" data-attr-choice="${a}" data-player="${index}">${a}<small>${p.stats[a].toFixed(1)}</small></button>`).join('')}</div>`;
     $(`offers${index}`).innerHTML=`<p><b>${event.year}岁 · ${labels[event.type]}</b></p>`+previousMeaning+
       section('主属性 · 选择1项',offer.mains,'main')+section('副属性 · 选择1项',offer.seconds,'secondary')+
-      `<div class="choice-submit"><span>${sel.main||'主属性'} × ${sel.secondary||'副属性'}</span><button class="primary" data-submit="${index}" ${sel.main&&sel.secondary?'':'disabled'}>确认选择</button></div>`;
+      `<div class="choice-submit"><button class="primary" data-submit="${index}" ${sel.main&&sel.secondary?'':'disabled'}>确认选择</button></div>`;
 
   }
 
