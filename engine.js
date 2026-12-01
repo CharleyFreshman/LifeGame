@@ -220,7 +220,7 @@ window.LifeEngine = (() => {
     });
     for(const {p,pair,out} of outcomes){
       apply(p,pair,type,out);
-      const relation=out.contacts.length ? out.contacts.map(x=>x.relation).filter((x,i,a)=>a.indexOf(x)===i).join('、') : '独立';
+      const relation=out.contacts.length ? out.contacts.map(x=>x.relation).filter((x,i,a)=>a.indexOf(x)===i).join('&') : '独立';
       const sign=out.total>=0?'+':'';
       g.log.push(`${year===0?'出生':year+'岁'} · ${p.name}｜${pair.a}×${pair.b} ${sign}${out.total.toFixed(1)}分 · 第(${out.rank}/${submitted.length})名 · 基数${out.base.toFixed(1)} × 协同${(1+out.coefficient).toFixed(2)} × 排名${out.rankMultiplier.toFixed(2)} × ${relation}${(1+out.modifier).toFixed(2)} = ${out.total.toFixed(2)}分`);
     }
