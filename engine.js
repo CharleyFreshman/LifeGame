@@ -235,9 +235,11 @@ window.LifeEngine = (() => {
       const totalTalent=A.reduce((v,a)=>v+p.talent[a],0)||1;
       const talentShare=(p.talent[pair.a]+p.talent[pair.b])/totalTalent;
       const scoreProxy=(1+talentShare/2)*(1+pair.score);
-      // High greed maximizes the known pre-decision score factors; nobody can see pending rival choices.
-      const value=difficulty==='high' ? scoreProxy + 0.0001*ability/100 :
-        difficulty==='medium' ? 0.75*scoreProxy+0.20*ability/100+0.05*room :
+      // NPC难度
+      const expectedRank=0.3+1.4*Math.min(1,ability/40);
+      const abilityTerm=ability/40;
+      const value=difficulty==='high' ? scoreProxy*expectedRank :
+        difficulty==='medium' ? 0.85*scoreProxy+0.10*abilityTerm+0.05*room :
         0.40*scoreProxy+0.25*ability/100+0.25*room+0.10*novelty;
       return {pair,value};
     });

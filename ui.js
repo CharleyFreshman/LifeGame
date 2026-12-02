@@ -106,9 +106,10 @@
     }
     if (!active) {
       const last = p.reasons[p.reasons.length - 1];
-      const submitted = game.pending[index] !== undefined && last?.year === event?.year;
+      // Reveal a meaning only after its round has settled; the pending pick stays hidden.
+      const revealed = last && (!event || last.year < event.year);
       $(`offers${index}`).innerHTML = `<p class="muted">${p.alive ? '已提交选择，等待其他玩家。' : '已结束人生。'}</p>` +
-        (submitted ? `<p class="decision-meaning">本次选择：${last.reason}</p>` : '');
+        (revealed ? `<p class="decision-meaning">上一轮选择：${last.reason}</p>` : '');
       return;
     }
     const previous = p.reasons[p.reasons.length - 1];
