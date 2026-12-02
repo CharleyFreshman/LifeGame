@@ -254,7 +254,7 @@ button,select,input{font-size:16px;min-height:42px}
  #log .result-detail{font-size:13px}
 }
 
-/* v2.0.4 readability and expandable panels */
+/* v2.4 readability and expandable panels */
 .talent-fold>summary{font-size:19px!important;font-weight:700;line-height:1.5}
 .talent-fold .fold-hint{font-size:16px!important;font-weight:400}
 .talent-group-label{font-size:16px!important}
