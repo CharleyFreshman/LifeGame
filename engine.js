@@ -106,8 +106,8 @@ window.LifeEngine = (() => {
       a, clamp(10 * (1 + (allocated ? t[a] / allocated : 0)))
     ]));
     const sigma=C.lifespan.logSigma,mu=Math.log(C.lifespan.mean)-sigma*sigma/2;
-    const tieBreaker = Object.fromEntries(A.map(a => [a, r()]));
-    const ranked = A.slice().sort((a,b) => t[b]-t[a] || tieBreaker[a]-tieBreaker[b]);
+    // Single deterministic order shared with the talent UI: talent desc, then attribute index.
+    const ranked = A.slice().sort((a,b) => t[b]-t[a] || A.indexOf(a)-A.indexOf(b));
     return {name,talent:t,primary:ranked.slice(0,6),secondary:ranked.slice(6),stats,
       baseLife:Math.exp(mu+sigma*normal(r)),age:0,score:0,scored:0,alive:true,history:[], reasons:[]};
   }
@@ -121,10 +121,6 @@ window.LifeEngine = (() => {
   function rank(p,players,pair){
     const own=strength(p,pair);
     return 1+players.filter(q=>q!==p&&q.alive&&strength(q,pair)>own+1e-9).length;
-  }
-  function rankFactor(p,players,pair){
-    const active=players.filter(x=>x.alive);
-    return 1/rank(p,active,pair);
   }
   function sample(pool,count,r){const items=pool.slice();for(let i=items.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items.slice(0,count);}
   function refreshGroups(p){
@@ -178,11 +174,9 @@ window.LifeEngine = (() => {
     const base=6*(1+selectedTalent/2);
     const baseTotal=base*(1+coefficient)*rankMultiplier;
     const total=baseTotal*(1+group.modifier);
-    // Retain growth calibration independently of scoring.
-    const growthQuality=(own/100)*(1+coefficient)*(1+0.25/position)*(1+group.modifier);
-    return {own,base,selectedTalent,rank:position,ranking:1/position,rankMultiplier,coefficient,baseline:baseTotal,
+    return {own,base,selectedTalent,rank:position,rankMultiplier,coefficient,baseline:baseTotal,
       baseTotal,social:total-baseTotal,total,modifier:group.modifier,contacts:group.contacts,
-      gainTotal:4+8*growthQuality,gainModifier:group.modifier,relation:group.contacts.length?'群体交互':'独立'};
+      relation:group.contacts.length?'群体交互':'独立'};
   }
   function apply(p,pair,type,out){
     p.score+=out.total;
@@ -192,8 +186,9 @@ window.LifeEngine = (() => {
     const amount=type==='boost'?8.2:out.total;
     const beforeA=p.stats[pair.a],beforeB=p.stats[pair.b];
     if(type==='gain'){p.stats[pair.a]=clamp(p.stats[pair.a]+amount);p.stats[pair.b]=clamp(p.stats[pair.b]+amount);}else{addStat(p,pair.a,amount);addStat(p,pair.b,amount);}
-    const actualGrowth=(p.stats[pair.a]-beforeA+p.stats[pair.b]-beforeB)/2;
-    p.history.push({year:p.age,type,pair,detail:out,delta:out.total,actualGrowth});
+    const dA=p.stats[pair.a]-beforeA,dB=p.stats[pair.b]-beforeB;
+    p.history.push({year:p.age,type,pair,detail:out,delta:out.total});
+    return {dA,dB};
   }
   function average(p){return p.scored?p.score/p.scored:0;}
   function lifeScore(p){return average(p)*100;}
@@ -219,10 +214,10 @@ window.LifeEngine = (() => {
       return {p:player,pair:choice,out:evaluate(player,choice,type,opponents,submitted.map(x=>x.player))};
     });
     for(const {p,pair,out} of outcomes){
-      apply(p,pair,type,out);
+      const grown=apply(p,pair,type,out);
       const relation=out.contacts.length ? out.contacts.map(x=>x.relation).filter((x,i,a)=>a.indexOf(x)===i).join('&') : '独立';
       const sign=out.total>=0?'+':'';
-      g.log.push(`${year===0?'出生':year+'岁'} · ${p.name}｜${pair.a}×${pair.b} ${sign}${out.total.toFixed(1)}分 · 第(${out.rank}/${submitted.length})名 · 基数${out.base.toFixed(1)} × 协同${(1+out.coefficient).toFixed(2)} × 排名${out.rankMultiplier.toFixed(2)} × ${relation}${(1+out.modifier).toFixed(2)} = ${out.total.toFixed(2)}分`);
+      g.log.push(`${year===0?'出生':year+'岁'} · ${p.name}｜${pair.a}×${pair.b} ${sign}${out.total.toFixed(1)}分 · 第(${out.rank}/${submitted.length})名 · 基数${out.base.toFixed(1)} × 协同${(1+out.coefficient).toFixed(2)} × 排名${out.rankMultiplier.toFixed(2)} × ${relation}${(1+out.modifier).toFixed(2)} = ${out.total.toFixed(2)}分｜成长 ${pair.a}+${grown.dA.toFixed(1)} ${pair.b}+${grown.dB.toFixed(1)}`);
     }
     g.event=null;nextEvent(g);
   }
@@ -251,5 +246,5 @@ window.LifeEngine = (() => {
   }
   function historyCounts(g){const main={},secondary={};for(const p of g.players)for(const h of p.history){main[h.pair.a]=(main[h.pair.a]||0)+1;secondary[h.pair.b]=(secondary[h.pair.b]||0)+1;}return {main,secondary};}
   function playNPCs(g){while(!g.done&&g.event&&g.players[g.turn]?.name.startsWith('NPC')){const p=g.players[g.turn];const pick=autoChoice(p,g.offers,g.event.type,historyCounts(g),g.npcDifficulty||'low');select(g,pick.a,pick.b);}}
-  return {lifeScore,finalRank,RELATION_WEIGHTS,pairModifier,groupModifier,A,pairs,blankTalent,evenTalent,randomTalent,normalizeTalent,createGame,refreshGroups,choices,compose,historyCounts,select,nextEvent,playNPCs,autoChoice,decisionReason,lifespan,strength,rank,average,rankFactor,evaluate,relationship,rng};
+  return {lifeScore,finalRank,RELATION_WEIGHTS,pairModifier,groupModifier,A,pairs,blankTalent,evenTalent,randomTalent,normalizeTalent,createGame,refreshGroups,choices,compose,historyCounts,select,nextEvent,playNPCs,autoChoice,decisionReason,lifespan,strength,rank,average,evaluate,relationship,rng};
 })();

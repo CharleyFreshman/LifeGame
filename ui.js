@@ -94,7 +94,7 @@
       ['预期寿命', E.lifespan(p).toFixed(0)],
       ['平均决策得分', E.average(p).toFixed(2)],
       ['总分', p.score.toFixed(2)],
-      ['当前排名', `${E.finalRank(p,game.players)}/${game.players.length}`]
+      ['当前排名', p.scored ? `${E.finalRank(p,game.players)}/${game.players.length}` : '尚未排名']
 
     ].map(([name,value]) => `<div class="tile">${name}<b>${value}</b></div>`).join('');
 
@@ -116,9 +116,11 @@
     const labels = {gain:'改变属性',boost:'属性成长'};
     const offer=game.offersByPlayer[index],sel=selections[index];
     const section=(title,items,slot)=>`<div class="choice-label">${title}</div><div class="choice-grid choice-grid-${slot}">${items.map(a=>`<button class="choice-attr ${sel[slot]===a?'selected':''}" data-slot="${slot}" data-attr-choice="${a}" data-player="${index}">${a}<small>${p.stats[a].toFixed(1)}</small></button>`).join('')}</div>`;
+    const chosen=sel.main&&sel.secondary?E.compose(offer,sel.main,sel.secondary):null;
+    const preview=chosen?E.evaluate(p,chosen,event.type,[],game.players):null;
     $(`offers${index}`).innerHTML=`<p><b>${event.year}岁 · ${labels[event.type]}</b></p>`+previousMeaning+
       section('主属性 · 选择1项',offer.mains,'main')+section('副属性 · 选择1项',offer.seconds,'secondary')+
-      `<div class="choice-submit"><button class="primary" data-submit="${index}" ${sel.main&&sel.secondary?'':'disabled'}>确认选择</button></div>`;
+      `<div class="choice-submit"><span class="submit-b">${preview?`基数 ${preview.base.toFixed(1)}`:'基数 —'}</span><button class="primary" data-submit="${index}" ${chosen?'':'disabled'}>确认选择</button><span class="submit-c">${preview?`协同 ${(1+preview.coefficient).toFixed(2)}`:'协同 —'}</span></div>`;
 
   }
 
@@ -133,8 +135,8 @@
     renderStats(0,game.players[0]);
     if (isDuel()) {renderPlayer(1);renderStats(1,game.players[1]);}
     renderDecisionPool();
-    $('board').innerHTML = [...game.players].sort((a,b) => E.lifeScore(b)-E.lifeScore(a)).map((p,i) =>
-      `<tr><td>${i+1}</td><td>${p.name}</td><td>${p.age.toFixed(0)}</td><td>${E.average(p).toFixed(2)}</td><td>${p.score.toFixed(2)}</td><td>${p.alive ? '存活' : '结束'}</td></tr>`).join('');
+    $('board').innerHTML = [...game.players].sort((a,b) => E.lifeScore(b)-E.lifeScore(a)).map(p =>
+      `<tr><td>${p.scored ? E.finalRank(p,game.players) : '—'}</td><td>${p.name}</td><td>${p.age.toFixed(0)}</td><td>${E.average(p).toFixed(2)}</td><td>${p.score.toFixed(2)}</td><td>${p.alive ? '存活' : '结束'}</td></tr>`).join('');
     const visibleLog = game.log.filter(s => !s.includes(' NPC ') && !s.includes(' NPC') && !s.startsWith('新人生开始'));
     $('log').innerHTML = visibleLog.slice(-30).reverse().map(s => { const parts=s.split(' · 实力'); return `<div class="result-entry"><strong>${parts[0]}</strong>${parts.length>1?`<div class="result-detail">${'实力'+parts[1]}</div>`:''}</div>`; }).join('');
     $('devLog').textContent = game.log.slice(-120).reverse().join('\n');
