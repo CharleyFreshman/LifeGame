@@ -145,12 +145,17 @@ window.LifeEngine = (() => {
     if(a.a===b.b || a.b===b.a)return '互补';
     return '独立';
   }
-  // Social weights are deliberately rounded to whole tens of percent.
-  // Independence contributes zero; group effects average across all opponents.
-  const RELATION_WEIGHTS=Object.freeze({'强竞争':-.50,'竞争':-.30,'协作':.20,'互补':.10,'强互补':.30,'独立':0});
+  // 竞争类零和转移：组合 S 高者 +x，低者 −x；强竞争更稀有，幅度翻倍。
+  const CONTEST_WEIGHTS=Object.freeze({'强竞争':.60,'竞争':.30});
+  const RELATION_WEIGHTS=Object.freeze({'协作':.20,'互补':.10,'强互补':.30,'独立':0});
+  function contestModifier(p,pair,q,qpair,weight){
+    const diff=strength(p,pair)-strength(q,qpair);
+    const sign=diff>1e-9?1:diff<-1e-9?-1:(average(p)-average(q)>1e-9?1:average(p)-average(q)<-1e-9?-1:0);
+    return sign*weight;
+  }
   function pairModifier(p,pair,q,qpair){
     const relation=relationship(pair,qpair);
-    return {relation,modifier:RELATION_WEIGHTS[relation]};
+    return {relation,modifier:CONTEST_WEIGHTS[relation]!==undefined?contestModifier(p,pair,q,qpair,CONTEST_WEIGHTS[relation]):RELATION_WEIGHTS[relation]};
   }
   function groupModifier(p,pair,opponents){
     const contacts=[];
@@ -248,5 +253,5 @@ window.LifeEngine = (() => {
   }
   function historyCounts(g){const main={},secondary={};for(const p of g.players)for(const h of p.history){main[h.pair.a]=(main[h.pair.a]||0)+1;secondary[h.pair.b]=(secondary[h.pair.b]||0)+1;}return {main,secondary};}
   function playNPCs(g){while(!g.done&&g.event&&g.players[g.turn]?.name.startsWith('NPC')){const p=g.players[g.turn];const pick=autoChoice(p,g.offers,g.event.type,historyCounts(g),g.npcDifficulty||'low');select(g,pick.a,pick.b);}}
-  return {lifeScore,finalRank,RELATION_WEIGHTS,pairModifier,groupModifier,A,pairs,blankTalent,evenTalent,randomTalent,normalizeTalent,createGame,refreshGroups,choices,compose,historyCounts,select,nextEvent,playNPCs,autoChoice,decisionReason,lifespan,strength,rank,average,evaluate,relationship,rng};
+  return {lifeScore,finalRank,RELATION_WEIGHTS,CONTEST_WEIGHTS,pairModifier,groupModifier,A,pairs,blankTalent,evenTalent,randomTalent,normalizeTalent,createGame,refreshGroups,choices,compose,historyCounts,select,nextEvent,playNPCs,autoChoice,decisionReason,lifespan,strength,rank,average,evaluate,relationship,rng};
 })();
