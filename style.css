@@ -35,6 +35,7 @@ button:disabled { opacity:.4; cursor:default; }
 .rules { max-height:270px; }
 table { width:100%; border-collapse:collapse; font-size:12px; }
 #board { font-size:15px; }
+#leaderboard th { font-size:15px; }
 #board th,#board td { padding:9px 6px; }
 th,td { text-align:left; padding:6px 5px; border-bottom:1px solid #edf0f4; }
 thead { background:#f5f7fb; position:sticky; top:0; }
@@ -128,6 +129,7 @@ button:focus-visible,summary:focus-visible { outline:2px solid #4269dc; outline-
 .ending-head strong { font-size:23px; color:#315fdb; }
 .ending-head small { font-size:12px; font-weight:500; }
 .life-ending p { margin:8px 0 0; line-height:1.65; font-size:15px; }
+.life-ending p:not(.ending-tags)
 .ending-lead { font-weight:650; }
 .ending-tags,.ending-last { color:#66758a; }
 .settings { padding:10px 13px; }
@@ -211,13 +213,12 @@ button,select,input{font-size:16px;min-height:42px}
 /* v1.9.4: readable, top-positioned result cards */
 #log{display:flex;flex-direction:column;gap:9px}
 #log .result-entry{padding:12px 14px;border-radius:12px;background:var(--surface,#f5f7fa);border:1px solid rgba(120,135,155,.18);font-size:15px;line-height:1.65}
-#log .result-entry strong{display:block;font-size:16px;line-height:1.5}
+#log .result-entry strong{display:block;font-size:16px;line-height:1.5;font-weight:400}
 #log .result-detail{font-size:14px;line-height:1.65;margin-top:5px;overflow-wrap:anywhere;opacity:.86}
 @media(max-width:600px){#log .result-entry{padding:12px;font-size:15px}#log .result-entry strong{font-size:16px}#log .result-detail{font-size:14px}}
 
 /* v1.9.7: compact, legible historical decision visualization */
 .pool-intro{font-size:14px;color:#617086;margin:8px 0}
-.pool-leader{padding:12px 14px;border:1px solid #dbe3ef;border-radius:10px;margin:10px 0 14px;font-size:16px;line-height:1.5}
 .pool-columns{gap:18px}
 .pool-columns h3{font-size:16px!important;margin:8px 0 12px!important}
 .pool-bars{display:grid;gap:9px}
@@ -229,7 +230,7 @@ button,select,input{font-size:16px;min-height:42px}
 .pool-history{margin-top:16px;font-size:14px}
 .pool-history summary{cursor:pointer;font-weight:600}
 .pool-recent{font-size:14px;max-height:230px;line-height:1.8}
-@media(max-width:600px){.pool-columns{grid-template-columns:1fr;gap:16px}.pool-bar-row{grid-template-columns:74px minmax(0,1fr) 24px;font-size:14px}.pool-leader strong{font-size:15px}}
+@media(max-width:600px){.pool-columns{grid-template-columns:1fr;gap:16px}.pool-bar-row{grid-template-columns:74px minmax(0,1fr) 24px;font-size:14px}}
 
 /* v1.9.8: foldable attributes and tight result typography */
 .current-attributes{width:100%;margin:0}
@@ -243,7 +244,7 @@ button,select,input{font-size:16px;min-height:42px}
 .current-attributes .talent-group-label{margin:12px 0 8px}
 #log{gap:5px}
 #log .result-entry{padding:7px 10px;line-height:1.28;border-radius:9px}
-#log .result-entry strong{font-size:15px;line-height:1.35;margin:0}
+#log .result-entry strong{font-size:15px;line-height:1.35;margin:0;font-weight:400}
 #log .result-detail{font-size:13px;line-height:1.35;margin-top:2px;opacity:.85}
 #resultsCard{padding-top:10px;padding-bottom:10px}
 #resultsCard h2{margin-top:0;margin-bottom:7px}

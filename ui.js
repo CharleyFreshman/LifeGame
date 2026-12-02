@@ -92,7 +92,7 @@
     $(`status${index}`).textContent = p.alive ? `· ${p.age.toFixed(0)}岁` : '· 已落幕';
     $(`summary${index}`).innerHTML = [
       ['预期寿命', E.lifespan(p).toFixed(0)],
-      ['平均决策得分', E.average(p).toFixed(2)],
+      ['平均得分', E.average(p).toFixed(2)],
       ['总分', p.score.toFixed(2)],
       ['当前排名', p.scored ? `${E.finalRank(p,game.players)}/${game.players.length}` : '尚未排名']
 
@@ -144,44 +144,48 @@
     if (game.done) {
       $('finalReview').hidden = false;
       const people = game.players.filter(p => p.name.startsWith('玩家'));
-      // Score timeline: rank before/after each settlement year, for spotting turning points.
-      const order = map => [...game.players].sort((a,b) => (map.get(b.name)||0)-(map.get(a.name)||0));
+      // Rank timeline by running average score — same basis as the leaderboard.
+      const avg = (map, name) => { const v = map.get(name); return v && v.n ? v.s / v.n : 0; };
+      const order = map => [...game.players].sort((a,b) => avg(map,b.name)-avg(map,a.name));
       const rankAt = (map, name) => order(map).findIndex(p => p.name === name) + 1;
       const years = [...new Set(game.players.flatMap(p => p.history.map(h => h.year)))].sort((a,b) => a-b);
-      const running = new Map(game.players.map(p => [p.name, 0]));
+      const running = new Map(game.players.map(p => [p.name, {s:0,n:0}]));
       const snapshots = years.map(year => {
-        const before = new Map(running);
-        for (const p of game.players) for (const h of p.history) if (h.year === year) running.set(p.name, running.get(p.name) + h.delta);
-        return {year, before, after: new Map(running)};
+        const before = new Map([...running].map(([k,v]) => [k,{...v}]));
+        for (const p of game.players) for (const h of p.history) if (h.year === year) { const r = running.get(p.name); r.s += h.delta; r.n++; }
+        return {year, before, after: new Map([...running].map(([k,v]) => [k,{...v}]))};
       });
-      $('finalReview').innerHTML = `<h2>回望一生</h2>` +
+      $('finalReview').innerHTML = `<h2>回望这一生</h2>` +
         people.map(p => {
-          const strengths = [...E.A].sort((a,b) => p.stats[b]-p.stats[a]).slice(0,3);
+          const strengths = [...E.A].sort((a,b) => p.stats[b]-p.stats[a]);
+          const top3 = strengths.slice(0,3), low3 = strengths.slice(-3).reverse();
           const scores = p.history;
-          const best = scores.reduce((m,h) => !m || h.delta > m.delta ? h : m, null);
-          let swing = null;
+          const best = scores.filter(h => h.year > 0).reduce((m,h) => !m || h.delta > m.delta ? h : m, null);
+          let rise = null, drop = null;
           for (const h of scores) {
             if (!h.year) continue;
             const snap = snapshots.find(s => s.year === h.year);
             if (!snap) continue;
             const from = rankAt(snap.before, p.name), to = rankAt(snap.after, p.name);
-            if (Math.abs(to-from) >= 2 && (!swing || Math.abs(to-from) > Math.abs(swing.to-swing.from))) swing = {h, from, to};
+            if (from-to >= 2 && (!rise || from-to > rise.from-rise.to)) rise = {h, from, to};
+            if (to-from >= 2 && (!drop || to-from > drop.to-drop.from)) drop = {h, from, to};
           }
           const tally = new Map();
           for (const h of p.history) { const k = `${h.pair.a}×${h.pair.b}`; tally.set(k, (tally.get(k)||0)+1); }
           const common = [...tally].sort((a,b) => b[1]-a[1])[0];
           const notes = [];
           const shift = s => `名次从第${s.from}${s.to<s.from?'升到':'落到'}第${s.to}`;
-          if (best && swing && swing.h === best) notes.push(`${best.year}岁选中${best.pair.a}×${best.pair.b}，拿到个人最高 ${best.delta.toFixed(1)} 分，${shift(swing)}`);
-          else {
-            if (best) notes.push(`${best.year}岁选中${best.pair.a}×${best.pair.b}，拿到个人最高 ${best.delta.toFixed(1)} 分`);
-            if (swing) notes.push(`${swing.h.year}岁选中${swing.h.pair.a}×${swing.h.pair.b}，${shift(swing)}`);
-          }
-          if (common && common[1] >= 2) notes.push(`${common[1]}次选中${common[0]}`);
+          const why = (d, up) => up
+            ? (d.modifier >= 0.1 ? '合作强' : d.rankMultiplier >= 1.1 ? '排名高' : '基数高')
+            : (d.modifier <= -0.1 ? '竞争大' : d.rankMultiplier <= 0.9 ? '排名低' : '基数低');
+          if (best) notes.push(`${best.year}岁选择 ${best.pair.a}×${best.pair.b}，拿到个人最高 ${best.delta.toFixed(1)} 分`);
+          if (rise) notes.push(`${rise.h.year}岁${shift(rise)}，因为 ${rise.h.pair.a}×${rise.h.pair.b} 的${why(rise.h.detail, true)}`);
+          if (drop) notes.push(`${drop.h.year}岁${shift(drop)}，因为 ${drop.h.pair.a}×${drop.h.pair.b} 的${why(drop.h.detail, false)}`);
+          if (common && common[1] >= 2) notes.push(`最多选了${common[1]}次 ${common[0]}`);
           return `<article class="life-ending"><div class="ending-head"><h3>${p.name} · 最终排名${E.finalRank(p,game.players)}/${game.players.length}</h3><strong>${E.average(p).toFixed(2)} <small>平均分</small></strong></div>
-          <p>享年 ${p.age.toFixed(0)}岁 · 平均决策得分 ${E.average(p).toFixed(2)} · 总分 ${p.score.toFixed(2)} · 决策 ${p.scored}次</p>
+          <p>享年 ${p.age.toFixed(0)}岁 · 总决策 ${p.scored}次 · 决策平均得分 ${E.average(p).toFixed(2)} · 总分 ${p.score.toFixed(2)} </p>
           ${notes.length ? `<p>${notes.join('；')}。</p>` : ''}
-          <p class="ending-tags">优势属性：${strengths.map(a=>a+' '+p.stats[a].toFixed(1)).join(' · ')}</p></article>`;
+          <p class="ending-tags">优势属性：${top3.map(a=>a+' '+p.stats[a].toFixed(1)).join(' · ')} ｜ 劣势属性：${low3.map(a=>a+' '+p.stats[a].toFixed(1)).join(' · ')}</p></article>`;
         }).join('');
       const top = Math.max(...game.players.map(p => E.average(p)));
       const winners = game.players.filter(p => Math.abs(E.average(p)-top)<1e-9).map(p => p.name);
@@ -202,10 +206,10 @@
     const latest=settled.filter(h=>h.year===latestYear).sort((a,b)=>b.delta-a.delta);
     const leader=latest[0];
     const yearText=latestYear===0?'出生':latestYear+'岁';
-    const leaderText=leader?`${leader.name} · ${leader.pair.a}×${leader.pair.b} · +${leader.delta.toFixed(1)}分`:'尚无已结算情报';
+    const leaderText=leader?`最高分：${leader.name}｜${leader.pair.a}×${leader.pair.b} +${leader.delta.toFixed(1)}分`:'尚无结果';
     const head=node.closest('details')?.querySelector('summary b');
     if(head)head.textContent=`决策池 · 历史统计 · 已结算 ${total} 次`;
-    node.innerHTML=`<div class="pool-leader">上轮最高分： ${yearText} ${leaderText}</div><details class="pool-history" open><summary>上一轮结果</summary><div class="pool-recent">${recent.filter(h=>h.year===latestYear).map(h=>`<div>${h.year===0?'出生':h.year+'岁'} · ${h.name}｜${h.pair.a}×${h.pair.b} +${h.delta.toFixed(1)}分</div>`).join('')||'尚无结算结果'}</div></details><div class="pool-columns"><div><h3>主属性 · 热门前六</h3>${bars(ranking(counts.main))}</div><div><h3>副属性 · 热门前六</h3>${bars(ranking(counts.secondary))}</div></div>`;
+    node.innerHTML=`<details class="pool-history"><summary>上一轮结果</summary><div class="pool-recent"><div><b>${leaderText}</b></div>${recent.filter(h=>h.year===latestYear).map(h=>`<div>${h.year===0?'出生':h.year+'岁'} · ${h.name}｜${h.pair.a}×${h.pair.b} +${h.delta.toFixed(1)}分</div>`).join('')||'尚无结果'}</div></details><div class="pool-columns"><div><h3>主属性 Top</h3>${bars(ranking(counts.main))}</div><div><h3>副属性 Top</h3>${bars(ranking(counts.secondary))}</div></div>`;
     [...node.querySelectorAll('details')].forEach((d,i)=>{if(opened[i]!==undefined)d.open=opened[i];});
   }
 

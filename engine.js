@@ -107,7 +107,7 @@ window.LifeEngine = (() => {
     const rankMultiplier=population<=1?1:1.25-0.5*(position-1)/(population-1);
     const allocated=A.reduce((v,x)=>v+p.talent[x],0)||1;
     const selectedTalent=(p.talent[pair.a]+p.talent[pair.b])/allocated;
-    const base=6*(1+selectedTalent/2);
+    const base=5*(1+selectedTalent/2);
     const baseTotal=base*(1+coefficient)*rankMultiplier;
     const total=baseTotal*(1+group.modifier);
     return {own,base,selectedTalent,rank:position,rankMultiplier,coefficient,baseline:baseTotal,
@@ -119,7 +119,7 @@ window.LifeEngine = (() => {
     p.scored=(p.scored||0)+1;
     // Gain = Q, already includes the selected talent share; never apply talent twice.
     // Boost retains its independent base and per-attribute talent bonus.
-    const amount=type==='boost'?8.2:out.total;
+    const amount=type==='boost'?7:out.total;
     const beforeA=p.stats[pair.a],beforeB=p.stats[pair.b];
     if(type==='gain'){p.stats[pair.a]=clamp(p.stats[pair.a]+amount);p.stats[pair.b]=clamp(p.stats[pair.b]+amount);}else{addStat(p,pair.a,amount);addStat(p,pair.b,amount);}
     const dA=p.stats[pair.a]-beforeA,dB=p.stats[pair.b]-beforeB;
@@ -150,10 +150,10 @@ window.LifeEngine = (() => {
       return {p:player,pair:choice,out:evaluate(player,choice,type,opponents,submitted.map(x=>x.player))};
     });
     for(const {p,pair,out} of outcomes){
-      const grown=apply(p,pair,type,out);
-      const relation=out.contacts.length ? out.contacts.map(x=>x.relation).filter((x,i,a)=>a.indexOf(x)===i).join('&') : '独立';
+      apply(p,pair,type,out);
+      const relation=out.contacts.length ? out.contacts.map(x=>x.relation).filter((x,i,a)=>a.indexOf(x)===i).join('+') : '独立';
       const sign=out.total>=0?'+':'';
-      g.log.push(`${year===0?'出生':year+'岁'} · ${p.name}｜${pair.a}×${pair.b} ${sign}${out.total.toFixed(1)}分 · 第(${out.rank}/${submitted.length})名 · 基数${out.base.toFixed(1)} × 协同${(1+out.coefficient).toFixed(2)} × 排名${out.rankMultiplier.toFixed(2)} × ${relation}${(1+out.modifier).toFixed(2)} = ${out.total.toFixed(2)}分｜成长 ${pair.a}+${grown.dA.toFixed(1)} ${pair.b}+${grown.dB.toFixed(1)}`);
+      g.log.push(`${year===0?'出生':year+'岁'} · ${p.name}｜${pair.a}&${pair.b} ${sign}${out.total.toFixed(1)}分 · 第(${out.rank}/${submitted.length})名 · 基数${out.base.toFixed(1)} × 协同${(1+out.coefficient).toFixed(2)} × 排名${out.rankMultiplier.toFixed(2)} × ${relation}${(1+out.modifier).toFixed(2)} = ${out.total.toFixed(2)}分`);
     }
     g.event=null;nextEvent(g);
   }
@@ -175,7 +175,7 @@ window.LifeEngine = (() => {
       const expectedRank=0.3+1.4*Math.min(1,ability/40);
       const abilityTerm=ability/40;
       const value=difficulty==='high' ? scoreProxy*expectedRank :
-        difficulty==='medium' ? 0.85*scoreProxy+0.10*abilityTerm+0.05*room :
+        difficulty==='medium' ? 0.75*scoreProxy+0.20*abilityTerm+0.05*room :
         0.40*scoreProxy+0.25*ability/100+0.25*room+0.10*novelty;
       return {pair,value};
     });
