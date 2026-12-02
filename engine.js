@@ -7,88 +7,15 @@ window.LifeEngine = (() => {
   const hash=s=>{let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
   const rng=seed=>{let s=seed>>>0;return ()=>{s=(s+0x6D2B79F5)>>>0;let x=s;x=Math.imul(x^(x>>>15),x|1);x^=x+Math.imul(x^(x>>>7),x|61);return ((x^(x>>>14))>>>0)/4294967296;};};
   const normal=r=>Math.sqrt(-2*Math.log(Math.max(1e-12,r())))*Math.cos(2*Math.PI*r());
-  const special=new Map(C.strongPairs.map(([a,b,m])=>[key(a,b),m]));
   const meanings=window.LifePairMeanings;
   if (!meanings || meanings.length !== 153) throw new Error("153条交互意义缺失");
-  // Fixed, auditable social complementarity: strong named mechanisms receive 0.50.
-  // Remaining pairs are classified by shared social functions, never by random draws.
-  // Coefficients are multiples of 0.05 and identical across games.
-  const domains = {
-  '健康': [
-    '生理'
-  ],
-  '体能': [
-    '生理',
-    '执行'
-  ],
-  '外表': [
-    '形象',
-    '社会'
-  ],
-  '智力': [
-    '认知'
-  ],
-  '适应': [
-    '执行',
-    '认知'
-  ],
-  '创意': [
-    '认知',
-    '创新'
-  ],
-  '知识': [
-    '认知',
-    '教育'
-  ],
-  '技能': [
-    '执行',
-    '教育'
-  ],
-  '阅历': [
-    '经验',
-    '社会'
-  ],
-  '自律': [
-    '执行',
-    '情绪'
-  ],
-  '韧性': [
-    '生理',
-    '情绪'
-  ],
-  '情绪': [
-    '情绪',
-    '社会'
-  ],
-  '表达': [
-    '社会',
-    '教育'
-  ],
-  '社交': [
-    '社会'
-  ],
-  '人脉': [
-    '社会',
-    '资源'
-  ],
-  '财富': [
-    '资源'
-  ],
-  '地位': [
-    '资源',
-    '社会'
-  ],
-  '信誉': [
-    '社会',
-    '资源'
-  ]
-};
+  // 153 组固定协同系数，来自 pair_rules_researched.json，按属性表顺序 i<j 枚举。
+  const synergies=C.pairSynergies;
+  if (!synergies || synergies.length !== 153) throw new Error("153组协同系数缺失");
   const pairs=[];
   for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){
     const a=A[i],b=A[j],k=key(a,b);
-    const overlap=domains[a].filter(d=>domains[b].includes(d)).length;
-    
-    const synergy=special.has(k)?0.50:overlap>=1?0.35:0.20;
+    const synergy=synergies[pairs.length];
     pairs.push({a,b,key:k,mechanism:meanings[pairs.length],gain:synergy,score:synergy});
   }
   const pairMap=new Map(pairs.map(p=>[p.key,p]));
@@ -111,7 +38,11 @@ window.LifeEngine = (() => {
     return {name,talent:t,primary:ranked.slice(0,6),secondary:ranked.slice(6),stats,
       baseLife:Math.exp(mu+sigma*normal(r)),age:0,score:0,scored:0,alive:true,history:[], reasons:[]};
   }
-  function lifespan(p){let y=p.baseLife;for(const [a,v] of Object.entries(C.lifespan.effects))y+=v*(p.stats[a]-C.lifespan.reference);return clamp(y,C.lifespan.min,C.lifespan.max);}
+  function lifespan(p){
+    let d=0;for(const [a,v] of Object.entries(C.lifespan.effects))d+=v*(p.stats[a]-C.lifespan.reference);
+    const clip=Math.max(0,Math.min(2,1-(p.baseLife-C.lifespan.clipCenter)/C.lifespan.clipSpan));
+    return clamp(p.baseLife+d*clip,C.lifespan.min,C.lifespan.max);
+  }
   function addStat(p,a,d){const total=A.reduce((s,x)=>s+p.talent[x],0);p.stats[a]=clamp(p.stats[a]+(d>0?d*(1+(total?p.talent[a]/total:0)):d));}
   // S is absolute ability. C is separate: it affects yields, not S.
   function strength(p,pair){
