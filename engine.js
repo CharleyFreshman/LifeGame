@@ -35,7 +35,7 @@ window.LifeEngine = (() => {
     const sigma=C.lifespan.logSigma,mu=Math.log(C.lifespan.mean)-sigma*sigma/2;
     // Single deterministic order shared with the talent UI: talent desc, then attribute index.
     const ranked = A.slice().sort((a,b) => t[b]-t[a] || A.indexOf(a)-A.indexOf(b));
-    return {name,talent:t,primary:ranked.slice(0,6),secondary:ranked.slice(6),stats,
+    return {name,talent:t,primary:ranked.slice(0,9),secondary:ranked.slice(9),stats,
       baseLife:Math.exp(mu+sigma*normal(r)),age:0,score:0,scored:0,alive:true,history:[], reasons:[]};
   }
   function lifespan(p){
@@ -56,9 +56,9 @@ window.LifeEngine = (() => {
   function sample(pool,count,r){const items=pool.slice();for(let i=items.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items.slice(0,count);}
   function refreshGroups(p){
     const ordered=A.slice().sort((a,b)=>p.stats[b]-p.stats[a] || p.talent[b]-p.talent[a] || A.indexOf(a)-A.indexOf(b));
-    p.primary=ordered.slice(0,6);p.secondary=ordered.slice(6);
+    p.primary=ordered.slice(0,9);p.secondary=ordered.slice(9);
   }
-  function choices(p,r){return {mains:sample(p.primary,2,r),seconds:sample(p.secondary,4,r)};}
+  function choices(p,r){return {mains:sample(p.primary,3,r),seconds:sample(p.secondary,3,r)};}
   function compose(offer,main,secondary){if(!offer||!offer.mains.includes(main)||!offer.seconds.includes(secondary))return null;const pair=pairMap.get(key(main,secondary));return {...pair,a:main,b:secondary};}
   function schedule(){
     const out=[];
@@ -172,11 +172,11 @@ window.LifeEngine = (() => {
       const talentShare=(p.talent[pair.a]+p.talent[pair.b])/totalTalent;
       const scoreProxy=(1+talentShare/2)*(1+pair.score);
       // NPC难度
-      const expectedRank=0.3+1.4*Math.min(1,ability/40);
+      const expectedRank=0.75+0.65*Math.min(1,ability/40);
       const abilityTerm=ability/40;
       const value=difficulty==='high' ? scoreProxy*expectedRank :
         difficulty==='medium' ? 0.75*scoreProxy+0.20*abilityTerm+0.05*room :
-        0.40*scoreProxy+0.25*ability/100+0.25*room+0.10*novelty;
+        0.40*scoreProxy+0.15*abilityTerm+0.25*room+0.10*novelty;
       return {pair,value};
     });
     scored.sort((a,b)=>b.value-a.value||a.pair.a.localeCompare(b.pair.a,'zh')||a.pair.b.localeCompare(b.pair.b,'zh'));

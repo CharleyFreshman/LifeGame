@@ -47,10 +47,10 @@
     const talent = talents[playerIndex];
     const total = spent(talent);
     const sorted = E.A.slice().sort((a, b) => talent[b] - talent[a] || E.A.indexOf(a) - E.A.indexOf(b));
-    const primary = new Set(sorted.slice(0, 6));
+    const primary = new Set(sorted.slice(0, 9));
     $(`talents${playerIndex}`).innerHTML = sorted.map((a, pos) => {
       const percent = total ? (100 * talent[a] / total).toFixed(0) : '0';
-      return `${pos === 0 ? '<div class="talent-group-label">主属性 · 前6项</div>' : pos === 6 ? '<div class="talent-group-label">副属性 · 后12项</div>' : ''}<div class="attr talent-attr ${primary.has(a) ? 'main-talent' : ''}">
+      return `${pos === 0 ? '<div class="talent-group-label">主属性 · 前9项</div>' : pos === 9 ? '<div class="talent-group-label">副属性 · 后9项</div>' : ''}<div class="attr talent-attr ${primary.has(a) ? 'main-talent' : ''}">
         <div class="talent-title"><b>${a}</b><span>${talent[a]}点</span></div>
         <div class="talent-controls">
           <button aria-label="减少${a}天赋" data-player="${playerIndex}" data-attr="${a}" data-step="-1" ${talent[a] === 0 ? 'disabled' : ''}>−</button>
@@ -75,12 +75,10 @@
   function renderStats(index, player) {
     const item=a=>`<div class="attr"><div class="attr-head"><b>${a}</b><b>${player.stats[a].toFixed(1)}</b></div><div class="bar"><div class="fill" style="width:${player.stats[a]}%"></div></div></div>`;
     const main=player.primary.map(item).join('');
-    const visible=player.secondary.slice(0,6).map(item).join('');
-    const extra=player.secondary.slice(6).map(item).join('');
+    const visible=player.secondary.map(item).join('');
     const holder=$(`stats${index}`);
     const expanded=holder.querySelector('.current-attributes')?.open ?? false;
-    const extraExpanded=holder.querySelector('.extra-stats')?.open ?? false;
-    holder.innerHTML = `<details class="current-attributes" ${expanded?'open':''}><summary>当前属性 <span class="fold-hint">点击展开</span></summary><div class="attribute-content"><div class="talent-group-label">主属性</div><div class="attribute-bars">${main}</div><div class="talent-group-label">副属性</div><div class="attribute-bars">${visible}</div><details class="extra-stats" ${extraExpanded?'open':''}><summary>展开其余</summary><div class="extra-stat-grid">${extra}</div></details></div></details>`;
+    holder.innerHTML = `<details class="current-attributes" ${expanded?'open':''}><summary>当前属性 <span class="fold-hint">点击展开</span></summary><div class="attribute-content"><div class="talent-group-label">主属性</div><div class="attribute-bars">${main}</div><div class="talent-group-label">副属性</div><div class="attribute-bars">${visible}</div></div></details>`;
   }
 
   function renderPlayer(index) {
